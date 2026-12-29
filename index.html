@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工具工厂</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23a8382b'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='19' fill='%23f5f2eb' font-family='serif'%3E%E5%B7%A5%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f5f2eb; --surface:#fff;
+  --ink:#26221e; --ink-2:#6a6356; --ink-3:#a49b8b;
+  --line:#e1dbce; --line-2:#cfc7b7;
+  --seal:#a8382b;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+body::before{
+  content:"";position:fixed;inset:12px;border:1px solid rgba(38,34,30,.07);
+  pointer-events:none;z-index:0;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.045;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+a{color:inherit;text-decoration:none}
+::selection{background:rgba(168,56,43,.14)}
+
+.page{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:64px 40px 104px}
+
+/* 题头 */
+.top{display:flex;align-items:flex-start;gap:16px;margin-bottom:18px}
+.top h1{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:.22em;line-height:1.2}
+.seal{
+  width:26px;height:26px;flex:none;margin-top:4px;
+  background:var(--seal);color:var(--paper);
+  font-family:var(--serif);font-size:14px;line-height:26px;text-align:center;
+  transform:rotate(-3deg);box-shadow:inset 0 0 0 1.5px rgba(245,242,235,.7);
+}
+.top .note{margin-left:auto;font-size:11px;color:var(--ink-3);letter-spacing:.16em;padding-top:10px}
+.intro{font-family:var(--serif);font-size:13px;letter-spacing:.18em;color:var(--ink-2);margin-bottom:52px}
+
+/* 四厂名录 */
+.hall{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.work{
+  position:relative;display:flex;flex-direction:column;
+  min-height:224px;padding:28px 30px 26px;
+  border:1px solid var(--line-2);background:rgba(255,255,255,.36);
+  transition:border-color .22s,background .22s;
+}
+.work:hover{border-color:var(--seal);background:rgba(255,255,255,.62)}
+.work-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+.work-head .num{font-family:var(--serif);font-size:12px;color:var(--seal)}
+.work-head h2{font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:.16em}
+.work-head .stamp{
+  width:22px;height:22px;background:var(--seal);color:var(--paper);
+  font-family:var(--serif);font-size:12px;line-height:22px;text-align:center;
+  transform:rotate(-3deg);opacity:.88;
+}
+.work .desc{font-size:12.5px;color:var(--ink-2);line-height:1.9;flex:1}
+.work .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.work .tags span{
+  font-size:10.5px;color:var(--ink-3);letter-spacing:.06em;
+  border:1px solid var(--line);padding:2px 9px;background:rgba(255,255,255,.4);
+}
+.work .enter{
+  position:absolute;right:24px;bottom:22px;font-family:var(--serif);font-size:12px;
+  letter-spacing:.2em;color:var(--ink-3);transition:color .22s;
+}
+.work:hover .enter{color:var(--seal)}
+
+.foot{
+  margin-top:58px;padding-top:14px;border-top:1px solid var(--line);
+  font-size:11px;color:var(--ink-3);letter-spacing:.12em;
+  display:flex;justify-content:space-between;gap:16px;
+}
+
+/* 个人署签 · 悬浮底部居中 */
+.signature{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+  z-index:9999;display:inline-flex;align-items:center;
+  padding:5px 16px;border:1px solid transparent;border-radius:2px;
+  background:rgba(245,242,235,.88);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:var(--ink-3,#a49b8b);font-family:var(--serif,"Noto Serif SC","Songti SC",serif);
+  font-size:11px;letter-spacing:.18em;text-decoration:none;white-space:nowrap;
+  transition:border-radius .24s ease,border-color .24s ease,color .24s ease,background .24s ease;
+}
+.signature:hover{
+  border-radius:999px;border-color:var(--seal,#a8382b);
+  color:var(--seal,#a8382b);background:rgba(245,242,235,.98);
+}
+.signature:focus-visible{outline:2px solid var(--seal,#a8382b);outline-offset:2px}
+@media print{.signature{display:none !important}}
+
+@media (max-width:720px){
+  html,body{overflow-x:hidden !important}
+  .page{padding:34px 18px 88px}
+  .top{gap:12px;align-items:center;margin-bottom:14px}
+  .top h1{font-size:24px;letter-spacing:.16em}
+  .top .seal{width:22px;height:22px;line-height:22px;font-size:12px;margin-top:0}
+  .top .note{display:none}
+  .intro{margin-bottom:32px;font-size:12px}
+  .hall{grid-template-columns:1fr;gap:14px}
+  .work{min-height:0;padding:22px 20px}
+  .work-head h2{font-size:19px}
+  .work .tags{margin-top:16px}
+  .work .enter{bottom:18px}
+  .foot{flex-direction:column;gap:4px;margin-top:36px}
+  .signature{bottom:8px !important;padding:4px 13px;font-size:10.5px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <h1>工具工厂</h1><span class="seal">工</span>
+    <span class="note">本地处理 · 文件不上传</span>
+  </div>
+  <p class="intro">四座工坊，各自开工；文件只在本机流转。</p>
+
+  <div class="hall">
+    <a class="work" href="图片工厂.html">
+      <div class="work-head"><span class="num">壹</span><h2>图片工厂</h2><span class="stamp">印</span></div>
+      <div class="desc">格式互转，裁成圆形或圆角。圆角弧度随手调，改动即刻见样，透明通道原样留存。</div>
+      <div class="tags"><span>格式互转</span><span>圆形裁切</span><span>圆角裁切</span></div>
+      <span class="enter">入坊 →</span>
+    </a>
+
+    <a class="work" href="PDF工厂.html">
+      <div class="work-head"><span class="num">贰</span><h2>PDF 工厂</h2><span class="stamp">卷</span></div>
+      <div class="desc">图片装订成卷，亦可逐页拆回图片。200 DPI 出图，文字与线条清晰锐利。</div>
+      <div class="tags"><span>图片成卷</span><span>拆卷为图</span><span>合并导出</span></div>
+      <span class="enter">入坊 →</span>
+    </a>
+
+    <a class="work" href="压缩工厂.html">
+      <div class="work-head"><span class="num">叁</span><h2>压缩工厂</h2><span class="stamp">压</span></div>
+      <div class="desc">图片、视频、音频与文件各按门类压缩，不劣化保障在前，省下多少一目了然。</div>
+      <div class="tags"><span>图片</span><span>视频</span><span>音频</span><span>ZIP 打包</span></div>
+      <span class="enter">入坊 →</span>
+    </a>
+
+    <a class="work" href="模型工厂.html">
+      <div class="work-head"><span class="num">肆</span><h2>模型工厂</h2><span class="stamp">模</span></div>
+      <div class="desc">FBX 与 GLB 双向互转，自动识别方向；贴图随行，附三维缩略图与动画实时预览。</div>
+      <div class="tags"><span>FBX → GLB</span><span>GLB → FBX</span><span>3D 预览</span></div>
+      <span class="enter">入坊 →</span>
+    </a>
+  </div>
+
+  <div class="foot">
+    <span>四坊皆在浏览器内运转，无需安装，不联网</span>
+    <span>手机可开工 · 三维工坊建议移步电脑端</span>
+  </div>
+</div>
+<a class="signature" href="https://weidenglu.com" target="_blank" rel="noopener noreferrer">未登录 · 亲署</a>
+</body>
+</html>

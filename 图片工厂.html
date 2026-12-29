@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图片工厂</title>
+<style>
+:root{
+  --paper:#f5f2eb;
+  --ink:#26221e;
+  --ink-2:#6a6356;
+  --ink-3:#a49b8b;
+  --line:#e1dbce;
+  --line-2:#cfc7b7;
+  --seal:#a8382b;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:12px;border:1px solid rgba(38,34,30,.07);
+  pointer-events:none;z-index:0;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.045;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+button{font:inherit;cursor:pointer;color:inherit}
+::selection{background:rgba(168,56,43,.14)}
+
+.page{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:60px 40px 90px}
+
+/* 题头 */
+.top{display:flex;align-items:flex-start;gap:16px;margin-bottom:52px}
+.top h1{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:.22em;line-height:1.2}
+.seal{
+  width:26px;height:26px;flex:none;margin-top:4px;
+  background:var(--seal);color:var(--paper);
+  font-family:var(--serif);font-size:14px;line-height:26px;text-align:center;
+  transform:rotate(-3deg);box-shadow:inset 0 0 0 1.5px rgba(245,242,235,.7);
+}
+.top .note{margin-left:auto;font-size:11px;color:var(--ink-3);letter-spacing:.16em;padding-top:10px}
+
+/* 工序 */
+.modes{display:flex;gap:44px;border-bottom:1px solid var(--line);margin-bottom:38px}
+.mode{
+  padding:0 0 14px;border:none;background:transparent;
+  font-size:13.5px;letter-spacing:.14em;color:var(--ink-3);
+  position:relative;display:flex;align-items:baseline;gap:9px;
+}
+.mode .num{font-family:var(--serif);font-size:11px;letter-spacing:0}
+.mode:hover{color:var(--ink-2)}
+.mode.on{color:var(--ink)}
+.mode.on .num{color:var(--seal)}
+.mode.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--seal)}
+
+/* 投放区 */
+#drop{position:relative;border:1px solid #c8bfae;padding:8px;cursor:pointer;transition:border-color .2s}
+#drop .inner{
+  border:1px dashed #bdb3a0;padding:66px 24px;text-align:center;
+  transition:border-color .2s,background .2s;
+}
+#drop:hover .inner,#drop.over .inner{border-color:var(--ink);background:rgba(38,34,30,.02)}
+.mark{
+  width:34px;height:34px;margin:0 auto 20px;border:1px solid var(--seal);
+  color:var(--seal);font-family:var(--serif);font-size:18px;line-height:32px;text-align:center;
+  transform:rotate(-3deg);
+}
+#drop .main{font-family:var(--serif);font-size:16px;letter-spacing:.18em}
+#drop .sub{margin-top:9px;font-size:11px;color:var(--ink-3);letter-spacing:.08em}
+#rule{margin-top:18px;font-size:11.5px;color:var(--ink-2);letter-spacing:.04em}
+
+/* 圆角弧度调节与实时预览 */
+#roundBar{margin-top:24px;padding:20px 22px;border:1px solid var(--line);background:rgba(255,255,255,.4)}
+.rb-row{display:flex;align-items:center;gap:14px}
+.rb-row label{font-size:12px;letter-spacing:.18em;color:var(--ink-2);white-space:nowrap}
+.rb-row input[type=range]{
+  -webkit-appearance:none;appearance:none;flex:1;height:2px;border-radius:1px;
+  background:linear-gradient(90deg,var(--seal) var(--fill,48%),var(--line-2) var(--fill,48%));
+}
+.rb-row input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+  background:var(--paper);border:1.5px solid var(--seal);cursor:pointer;
+}
+.rb-val{font-family:Consolas,monospace;font-size:12px;color:var(--seal);min-width:38px;text-align:right}
+.rb-stage{
+  position:relative;margin-top:18px;height:240px;border:1px dashed var(--line-2);
+  display:grid;place-items:center;overflow:hidden;
+  background-color:#fff;
+  background-image:
+    linear-gradient(45deg,#efede7 25%,transparent 25%,transparent 75%,#efede7 75%),
+    linear-gradient(45deg,#efede7 25%,transparent 25%,transparent 75%,#efede7 75%);
+  background-size:14px 14px;background-position:0 0,7px 7px;
+}
+.rb-stage img{
+  position:absolute;inset:0;margin:auto;
+  max-width:94%;max-height:94%;width:auto;height:auto;
+  object-fit:contain;display:block;
+}
+.rb-idle{font-size:11.5px;color:var(--ink-3);letter-spacing:.1em}
+
+/* 结果 */
+.results{margin-top:58px}
+.results-head{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.results-head .label{font-family:var(--serif);font-size:13px;letter-spacing:.3em;color:var(--ink);white-space:nowrap}
+.results-head .rule{flex:1;height:1px;background:var(--line)}
+#downloadAll{
+  border:1px solid var(--ink);background:var(--ink);color:var(--paper);
+  padding:6px 16px;font-size:11.5px;letter-spacing:.14em;
+}
+#downloadAll:hover{background:var(--seal);border-color:var(--seal)}
+#downloadAll:disabled{opacity:.3;cursor:default;background:var(--ink);border-color:var(--ink)}
+
+.entry{padding:22px 0;border-bottom:1px solid var(--line)}
+.entry-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+.entry-head .fname{font-size:13px;letter-spacing:.02em;word-break:break-all}
+.entry-head .fmeta{font-size:11px;color:var(--ink-3);font-family:Consolas,monospace;white-space:nowrap}
+.entry.err .entry-head .fname,.entry.err .entry-head .fmeta{color:var(--seal)}
+
+.samples{display:flex;gap:18px;flex-wrap:wrap}
+.sample{width:152px}
+.sample-frame{
+  position:relative;width:152px;height:152px;border:1px solid var(--line);
+  background-color:#fff;
+  background-image:
+    linear-gradient(45deg,#efede7 25%,transparent 25%,transparent 75%,#efede7 75%),
+    linear-gradient(45deg,#efede7 25%,transparent 25%,transparent 75%,#efede7 75%);
+  background-size:14px 14px;background-position:0 0,7px 7px;
+  display:grid;place-items:center;cursor:zoom-in;overflow:hidden;
+}
+.sample-frame img{
+  position:absolute;inset:0;margin:auto;
+  max-width:92%;max-height:92%;width:auto;height:auto;object-fit:contain;display:block;
+}
+.sample-frame .fmt{
+  position:absolute;left:6px;top:6px;background:rgba(38,34,30,.84);color:var(--paper);
+  font-size:9px;letter-spacing:.12em;padding:1px 6px;
+}
+.sample-info{display:flex;align-items:baseline;gap:6px;margin-top:8px}
+.sample-info .oname{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.sample-info .osize{font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+.sample button{
+  margin-top:7px;width:100%;border:1px solid var(--line-2);background:transparent;
+  padding:4px 0;font-size:11px;letter-spacing:.16em;color:var(--ink-2);
+}
+.sample button:hover{border-color:var(--seal);color:var(--seal)}
+
+#lightbox{
+  position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  background:rgba(38,34,30,.82);padding:40px;cursor:zoom-out;
+}
+#lightbox.show{display:flex}
+#lightbox img{
+  max-width:min(86vw,900px);max-height:86vh;object-fit:contain;
+  background-color:#fff;
+  background-image:
+    linear-gradient(45deg,#efede7 25%,transparent 25%,transparent 75%,#efede7 75%),
+    linear-gradient(45deg,#efede7 25%,transparent 25%,transparent 75%,#efede7 75%);
+  background-size:16px 16px;background-position:0 0,8px 8px;
+  border:1px solid rgba(255,255,255,.3);
+}
+
+#toast{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%);
+  background:var(--ink);color:var(--paper);padding:8px 18px;
+  font-size:12px;letter-spacing:.08em;opacity:0;pointer-events:none;transition:opacity .2s;
+}
+#toast.show{opacity:1}
+
+/* 个人署签 · 悬浮底部居中 */
+.signature{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+  z-index:9999;display:inline-flex;align-items:center;
+  padding:5px 16px;border:1px solid transparent;border-radius:2px;
+  background:rgba(245,242,235,.88);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:var(--ink-3,#a49b8b);font-family:var(--serif,"Noto Serif SC","Songti SC",serif);
+  font-size:11px;letter-spacing:.18em;text-decoration:none;white-space:nowrap;
+  transition:border-radius .24s ease,border-color .24s ease,color .24s ease,background .24s ease;
+}
+.signature:hover{
+  border-radius:999px;border-color:var(--seal,#a8382b);
+  color:var(--seal,#a8382b);background:rgba(245,242,235,.98);
+}
+.signature:focus-visible{outline:2px solid var(--seal,#a8382b);outline-offset:2px}
+@media print{.signature{display:none !important}}
+
+/* ---------- 手机适配 ---------- */
+@media (max-width:720px){
+  html,body{height:auto !important;min-height:100%;overflow-x:hidden !important}
+  body{-webkit-tap-highlight-color:transparent}
+  input:not([type=range]):not([type=checkbox]),select,textarea{font-size:16px !important}
+  button{touch-action:manipulation;min-height:36px}
+  .page{padding:28px 18px 88px !important;max-width:100% !important}
+  .top{margin-bottom:28px !important;gap:12px !important;align-items:center !important}
+  .top h1{font-size:23px !important;letter-spacing:.16em}
+  .top .seal{width:22px;height:22px;line-height:22px;font-size:12px;margin-top:0}
+  .top .note,.top .meta{display:none !important}
+  .modes{gap:20px !important;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;margin-bottom:22px !important}
+  .mode{font-size:12.5px !important;padding-bottom:10px !important;flex:none}
+  #dropzone .inner,#drop .inner{padding:40px 14px !important}
+  .mark{width:30px;height:30px;line-height:28px;font-size:16px;margin-bottom:14px}
+  .samples{gap:12px !important}
+  .sample{flex:1 1 138px;width:auto;min-width:132px;max-width:100%}
+  .signature{bottom:8px !important;padding:4px 13px;font-size:10.5px}
+  #toasts{bottom:52px !important;max-width:92vw}
+  .toast{max-width:92vw}
+}
+
+@media (max-width:720px){
+  .rb-stage{height:200px}
+  .rb-row{flex-wrap:wrap}
+  .rb-row label{width:100%}
+  #rule{line-height:1.7}
+}
+
+/* ---------- 工厂统一标识 ---------- */
+.page{max-width:980px}
+.top{margin-bottom:44px}
+.top h1{font-size:30px}
+.top .note{margin-left:auto}
+.modes{gap:40px}
+.top .back{
+  margin-left:22px;font-size:11px;letter-spacing:.16em;color:var(--ink-3);
+  text-decoration:none;border-bottom:1px solid var(--line-2);padding-bottom:2px;
+  white-space:nowrap;transition:color .2s,border-color .2s,border-radius .2s,padding .2s;
+}
+.top .back:hover{color:var(--seal);border-color:var(--seal);border-radius:999px;padding:2px 11px}
+@media (max-width:720px){
+  .top .note{margin-left:auto}
+  .top .back{margin-left:14px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <h1>图片工厂</h1>
+    <div class="seal">印</div>
+    <span class="note">本地处理 · 文件不上传</span>
+    <a class="back" href="index.html">工厂目录</a>
+  </div>
+
+  <div class="modes" id="modes">
+    <button class="mode on" data-mode="convert" type="button"><span class="num">壹</span>格式转换</button>
+    <button class="mode" data-mode="circle" type="button"><span class="num">贰</span>圆形裁切</button>
+    <button class="mode" data-mode="round" type="button"><span class="num">叁</span>圆角裁切</button>
+  </div>
+
+  <div id="drop" role="button" tabindex="0">
+    <div class="inner">
+      <div class="mark">入</div>
+      <div class="main">将图片拖至此处，或点击选取</div>
+      <div class="sub">支持 PNG / JPG / ICO，可一次选择多张</div>
+    </div>
+  </div>
+  <div id="rule"></div>
+  <div id="roundBar" hidden>
+    <div class="rb-row">
+      <label for="radiusRange">圆角弧度</label>
+      <input type="range" id="radiusRange" min="0" max="50" step="1" value="24" aria-label="圆角弧度">
+      <span class="rb-val" id="radiusVal">24%</span>
+    </div>
+    <div class="rb-stage" id="rbStage"><span class="rb-idle">选择图片后，此处实时预览圆角效果</span></div>
+  </div>
+  <input type="file" id="picker" accept=".png,.jpg,.jpeg,.ico,image/png,image/jpeg,image/x-icon" multiple hidden>
+
+  <div class="results" id="results" hidden>
+    <div class="results-head">
+      <span class="label">印　样</span>
+      <span class="rule"></span>
+      <button id="downloadAll" type="button">打包下载</button>
+    </div>
+    <div id="entries"></div>
+  </div>
+</div>
+<div id="lightbox"><img alt="预览"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ================= 图片工具 · 纯浏览器本地处理 ================= */
+const $ = s => document.querySelector(s);
+const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
+let cornerRatio = 0.24;
+
+let mode = 'convert';
+const RULES = {
+  convert: '输入三种格式之一，输出其余两种；PNG 与 ICO 保留透明，转为 JPG 时透明区铺白底。',
+  circle:  '居中取正方形并裁为圆形，圆外透明；PNG / ICO 保持原格式，JPG 因不支持透明改出 PNG。',
+  round:   '保留原图比例，四角裁为圆角；拖动弧度滑块实时预览，圆角外透明，JPG 改出 PNG。'
+};
+
+/* ---------- 基础工具 ---------- */
+function familyOf(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  return { png: 'png', jpg: 'jpg', jpeg: 'jpg', ico: 'ico' }[ext] || null;
+}
+function fmtSize(n) {
+  return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB';
+}
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('无法读取此图片')); };
+    img.src = url;
+  });
+}
+function canvasBlob(canvas, type, quality) {
+  return new Promise(resolve => canvas.toBlob(b => resolve(b), type, quality));
+}
+async function canvasToBytes(canvas, type, quality) {
+  const blob = await canvasBlob(canvas, type, quality);
+  return new Uint8Array(await blob.arrayBuffer());
+}
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+
+/* ---------- ICO 编码（内嵌 PNG 帧） ---------- */
+async function encodeIco(canvas, maxSide) {
+  const limit = Math.min(256, maxSide || Math.max(canvas.width, canvas.height));
+  let sizes = ICO_SIZES.filter(s => s <= limit);
+  if (!sizes.length) sizes = [Math.max(1, Math.round(limit))];
+
+  const frames = [];
+  for (const s of sizes) {
+    const scale = Math.min(s / canvas.width, s / canvas.height);
+    const w = Math.max(1, Math.round(canvas.width * scale));
+    const h = Math.max(1, Math.round(canvas.height * scale));
+    const frame = makeCanvas(w, h);
+    const g = frame.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(canvas, 0, 0, w, h);
+    frames.push({ w, h, bytes: await canvasToBytes(frame, 'image/png') });
+  }
+
+  const headerSize = 6 + 16 * frames.length;
+  let offset = headerSize;
+  const dir = new ArrayBuffer(headerSize);
+  const dv = new DataView(dir);
+  dv.setUint16(0, 0, true);
+  dv.setUint16(2, 1, true);
+  dv.setUint16(4, frames.length, true);
+  frames.forEach((f, i) => {
+    const o = 6 + i * 16;
+    dv.setUint8(o, f.w >= 256 ? 0 : f.w);
+    dv.setUint8(o + 1, f.h >= 256 ? 0 : f.h);
+    dv.setUint8(o + 2, 0); dv.setUint8(o + 3, 0);
+    dv.setUint16(o + 4, 1, true);
+    dv.setUint16(o + 6, 32, true);
+    dv.setUint32(o + 8, f.bytes.length, true);
+    dv.setUint32(o + 12, offset, true);
+    offset += f.bytes.length;
+  });
+  const total = headerSize + frames.reduce((a, f) => a + f.bytes.length, 0);
+  const out = new Uint8Array(total);
+  out.set(new Uint8Array(dir), 0);
+  let p = headerSize;
+  for (const f of frames) { out.set(f.bytes, p); p += f.bytes.length; }
+  return out;
+}
+
+/* ---------- 输出编码 ---------- */
+async function encode(canvas, ext) {
+  if (ext === 'png') return canvasToBytes(canvas, 'image/png');
+  if (ext === 'jpg') {
+    const flat = makeCanvas(canvas.width, canvas.height);
+    const g = flat.getContext('2d');
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, flat.width, flat.height);
+    g.drawImage(canvas, 0, 0);
+    return canvasToBytes(flat, 'image/jpeg', 0.95);
+  }
+  return encodeIco(canvas);
+}
+
+/* ---------- 蒙版 ---------- */
+/* 超采样倍数：画布超过浏览器上限（Chrome 约 2.68 亿像素、单边 65535）时不会报错，而是整张画不出来，
+   结果输出成全透明图。超过时退为 2 倍或 1 倍，大图至少得到正确结果 */
+function supersample(w, h) {
+  return [4, 2, 1].find(k => w * k <= 65535 && h * k <= 65535 && w * k * h * k <= 268435456) || 1;
+}
+function maskCircle(w, h) {
+  const s = supersample(w, h);
+  const hi = makeCanvas(w * s, h * s), hg = hi.getContext('2d');
+  hg.fillStyle = '#000';
+  hg.beginPath();
+  hg.arc(w * s / 2, h * s / 2, Math.min(w, h) * s / 2, 0, Math.PI * 2);
+  hg.fill();
+  const c = makeCanvas(w, h), g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(hi, 0, 0, w, h);
+  return c;
+}
+function maskRounded(w, h) {
+  const r = Math.round(Math.min(w, h) * cornerRatio);
+  const s = supersample(w, h);
+  const hi = makeCanvas(w * s, h * s), hg = hi.getContext('2d');
+  hg.fillStyle = '#000';
+  hg.beginPath();
+  hg.roundRect(0, 0, w * s, h * s, r * s);
+  hg.fill();
+  const c = makeCanvas(w, h), g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(hi, 0, 0, w, h);
+  return c;
+}
+function applyMask(canvas, mask) {
+  const g = canvas.getContext('2d');
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(mask, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  return canvas;
+}
+
+/* ---------- 处理 ---------- */
+async function process(file) {
+  const fam = familyOf(file.name);
+  if (!fam) return { name: file.name, error: '不支持的格式' };
+  const img = await loadImage(file);
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  const base = file.name.replace(/\.[^.]+$/, '');
+
+  if (mode === 'convert') {
+    const full = makeCanvas(w, h);
+    full.getContext('2d').drawImage(img, 0, 0);
+    const outputs = [];
+    for (const ext of ['png', 'jpg', 'ico']) {
+      if (ext === fam) continue;
+      const bytes = await encode(full, ext);
+      outputs.push({ name: `${base}.${ext}`, bytes, preview: full.toDataURL('image/png') });
+    }
+    return { name: file.name, size: `${w} × ${h}`, outputs };
+  }
+
+  let canvas;
+  let suffix;
+  if (mode === 'circle') {
+    const side = Math.min(w, h);
+    canvas = makeCanvas(side, side);
+    canvas.getContext('2d').drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, side, side);
+    applyMask(canvas, maskCircle(side, side));
+    suffix = '_圆形';
+  } else {
+    canvas = makeCanvas(w, h);
+    canvas.getContext('2d').drawImage(img, 0, 0);
+    applyMask(canvas, maskRounded(w, h));
+    suffix = '_圆角';
+  }
+
+  const ext = fam === 'jpg' ? 'png' : fam;
+  const bytes = await encode(canvas, ext);
+  return {
+    name: file.name,
+    size: `${w} × ${h}`,
+    outputs: [{ name: `${base}${suffix}.${ext}`, bytes, preview: canvas.toDataURL('image/png') }]
+  };
+}
+
+/* ---------- ZIP（store，无压缩） ---------- */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function buildZip(files) {
+  const enc = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name);
+    const data = f.bytes;
+    const crc = crc32(data);
+    /* 文件名作为独立 chunk 紧跟在固定长度的头后面，缓冲区不能多留 name.length 字节 */
+    const local = new ArrayBuffer(30);
+    const lv = new DataView(local);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true); lv.setUint16(10, 0, true); lv.setUint16(12, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+    lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true);
+    chunks.push(new Uint8Array(local), name, data);
+
+    const cd = new ArrayBuffer(46);
+    const cv = new DataView(cd);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true); cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true);
+    cv.setUint32(42, offset, true);
+    central.push(new Uint8Array(cd), name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const end = new ArrayBuffer(22);
+  const ev = new DataView(end);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end)], { type: 'application/zip' });
+}
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/* ---------- 界面 ---------- */
+let currentResults = [];
+function renderResults() {
+  const box = $('#entries');
+  box.innerHTML = '';
+  currentResults = [];
+  const files = Array.from($('#picker').files || []);
+  if (!files.length) { $('#results').hidden = true; return; }
+  $('#results').hidden = false;
+  $('#downloadAll').disabled = true;
+  if (mode === 'round') updateRoundPreview();
+  /* 同一批里 a.jpg 与 a.jpeg 会输出同名的 a.png / a.ico，重名在打包解压时会互相覆盖，依次加序号 */
+  const usedNames = new Set();
+
+  files.forEach(file => {
+    const row = document.createElement('div');
+    row.className = 'entry';
+    row.innerHTML = '<div class="entry-head"><span class="fname"></span><span class="fmeta">读取中…</span></div><div class="samples"></div>';
+    row.querySelector('.fname').textContent = file.name;
+    box.appendChild(row);
+    const item = { row, file };
+    currentResults.push(item);
+
+    process(file).then(res => {
+      if (res.error) {
+        row.classList.add('err');
+        row.querySelector('.fmeta').textContent = res.error;
+        return;
+      }
+      row.querySelector('.fmeta').textContent = res.size;
+      const samples = row.querySelector('.samples');
+      item.outputs = item.outputs || [];
+      for (const o of res.outputs) {
+        if (usedNames.has(o.name)) {
+          let n = o.name, k = 2;
+          while (usedNames.has(n)) n = o.name.replace(/(\.[^.]+)$/, ' (' + k++ + ')$1');
+          o.name = n;
+        }
+        usedNames.add(o.name);
+        const card = document.createElement('div');
+        card.className = 'sample';
+        const frame = document.createElement('div');
+        frame.className = 'sample-frame';
+        const im = document.createElement('img');
+        im.src = o.preview;
+        im.alt = o.name;
+        const fmt = document.createElement('span');
+        fmt.className = 'fmt';
+        fmt.textContent = o.name.split('.').pop().toUpperCase();
+        frame.append(im, fmt);
+        frame.addEventListener('click', () => {
+          const lb = $('#lightbox');
+          lb.querySelector('img').src = o.preview;
+          lb.classList.add('show');
+        });
+        const info = document.createElement('div');
+        info.className = 'sample-info';
+        const oname = document.createElement('span');
+        oname.className = 'oname'; oname.textContent = o.name; oname.title = o.name;
+        const osize = document.createElement('span');
+        osize.className = 'osize'; osize.textContent = fmtSize(o.bytes.length);
+        info.append(oname, osize);
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.textContent = '下　载';
+        btn.addEventListener('click', () => download(new Blob([o.bytes]), o.name));
+        card.append(frame, info, btn);
+        samples.appendChild(card);
+        item.outputs.push(o);
+      }
+      $('#downloadAll').disabled = !currentResults.some(x => x.outputs && x.outputs.length);
+    }).catch(err => {
+      row.classList.add('err');
+      row.querySelector('.fmeta').textContent = err.message || '处理失败';
+    });
+  });
+}
+
+/* ---------- 圆角弧度：实时预览 ---------- */
+const radiusRange = $('#radiusRange');
+function syncRadius() {
+  const v = +radiusRange.value;
+  cornerRatio = v / 100;
+  $('#radiusVal').textContent = v + '%';
+  radiusRange.style.setProperty('--fill', (v / 50 * 100) + '%');
+}
+/* 解码结果按文件缓存，拖动滑块时不再重复解码大图 */
+const imgCache = new Map();
+async function getCachedImage(file) {
+  if (imgCache.has(file)) return imgCache.get(file);
+  const p = loadImage(file);
+  imgCache.set(file, p);
+  try { return await p; } catch (e) { imgCache.delete(file); throw e; }
+}
+let previewRaf = 0;
+function schedulePreview() {
+  if (previewRaf) return;
+  previewRaf = requestAnimationFrame(() => { previewRaf = 0; updateRoundPreview(); });
+}
+let previewSeq = 0;
+async function updateRoundPreview() {
+  const stage = $('#rbStage');
+  const file = $('#picker').files && $('#picker').files[0];
+  if (mode !== 'round' || !file) {
+    stage.innerHTML = '<span class="rb-idle">选择图片后，此处实时预览圆角效果</span>';
+    return;
+  }
+  const seq = ++previewSeq;
+  try {
+    const img = await getCachedImage(file);
+    if (seq !== previewSeq) return;
+    /* 预览按 420px 上限缩放，避免大图 4 倍超采样造成卡顿 */
+    const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+    const k = Math.min(1, 420 / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+    const c = makeCanvas(w, h);
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    applyMask(c, maskRounded(w, h));
+    if (seq !== previewSeq) return;
+    let im = stage.querySelector('img');
+    if (!im) { stage.innerHTML = ''; im = document.createElement('img'); stage.appendChild(im); }
+    im.src = c.toDataURL('image/png');
+  } catch (e) {
+    if (seq === previewSeq) stage.innerHTML = '<span class="rb-idle">无法预览此图片</span>';
+  }
+}
+let radiusTimer = 0;
+radiusRange.addEventListener('input', () => {
+  syncRadius();
+  schedulePreview();
+  clearTimeout(radiusTimer);
+  radiusTimer = setTimeout(() => {
+    if (mode === 'round' && ($('#picker').files || []).length) renderResults();
+  }, 320);
+});
+syncRadius();
+
+$('#modes').addEventListener('click', e => {
+  const b = e.target.closest('.mode');
+  if (!b) return;
+  mode = b.dataset.mode;
+  document.querySelectorAll('.mode').forEach(x => x.classList.toggle('on', x === b));
+  $('#rule').textContent = RULES[mode];
+  $('#roundBar').hidden = mode !== 'round';
+  $('#picker').value = '';
+  renderResults();
+  updateRoundPreview();
+});
+$('#rule').textContent = RULES[mode];
+
+const drop = $('#drop');
+drop.addEventListener('click', () => $('#picker').click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#picker').click(); } });
+$('#picker').addEventListener('change', renderResults);
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+/* 文件落在虚线框之外时拦住浏览器的默认行为（直接打开该文件），避免页面被替换、已得到的结果全部丢失 */
+['dragover', 'drop'].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
+drop.addEventListener('drop', e => {
+  const files = e.dataTransfer && e.dataTransfer.files;
+  if (!files || !files.length) return;
+  const dt = new DataTransfer();
+  Array.from(files).forEach(f => dt.items.add(f));
+  $('#picker').files = dt.files;
+  renderResults();
+});
+$('#downloadAll').addEventListener('click', () => {
+  const all = [];
+  currentResults.forEach(x => (x.outputs || []).forEach(o => all.push(o)));
+  if (!all.length) return;
+  download(buildZip(all), '图片工具-' + mode + '.zip');
+  toast('已打包 ' + all.length + ' 个文件');
+});
+$('#lightbox').addEventListener('click', () => $('#lightbox').classList.remove('show'));
+</script>
+<a class="signature" href="https://weidenglu.com" target="_blank" rel="noopener noreferrer">未登录 · 亲署</a>
+</body>
+</html>
