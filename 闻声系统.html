@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>闻声 · 环境分贝声景计</title>
+<style>
+  :root{
+    --paper:#f4efe4;
+    --paper-deep:#ece5d3;
+    --ink:#26221e;
+    --ink-soft:#4a443c;
+    --ink-faint:#8a8272;
+    --cinnabar:#b3402f;
+    --mist:#3d4a52;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    background-color:var(--paper);
+    color:var(--ink);
+    font-family:"Noto Serif SC","STKaiti","KaiTi",serif;
+    overflow:hidden;
+    position:relative;
+  }
+  /* 宣纸纹理：SVG feTurbulence data-URI + 底层晕染 */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.14 0 0 0 0 0.11 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23p)'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse 80% 60% at 20% 15%, rgba(61,74,82,.05), transparent 60%),
+      radial-gradient(ellipse 70% 55% at 85% 85%, rgba(179,64,47,.04), transparent 55%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.15 0 0 0 0 0.13 0 0 0 0 0.10 0 0 0 0.03 0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23f)'/%3E%3C/svg%3E");
+  }
+
+  #stage{position:relative;width:100%;height:100%;z-index:1;}
+
+  /* ---------- 启页 ---------- */
+  #gate{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:var(--paper);z-index:10;transition:opacity 1.1s ease;
+  }
+  #gate.hide{opacity:0;pointer-events:none;}
+  .gate-inner{
+    display:flex;align-items:center;gap:clamp(28px,6vw,72px);
+    padding:0 6vw;max-width:880px;
+  }
+  .v-title{
+    writing-mode:vertical-rl;text-orientation:upright;
+    font-family:"Ma Shan Zheng","STKaiti","KaiTi",serif;
+    font-size:clamp(56px,9vh,96px);letter-spacing:.35em;line-height:1.15;
+    color:var(--ink);
+  }
+  .seal{
+    width:44px;height:44px;flex:none;align-self:flex-start;margin-top:14px;
+  }
+  .gate-text{
+    max-width:400px;font-size:15px;line-height:2.15;color:var(--ink-soft);
+    font-weight:300;letter-spacing:.06em;
+  }
+  .gate-text h2{
+    font-family:"Ma Shan Zheng","STKaiti","KaiTi",serif;
+    font-weight:400;font-size:26px;color:var(--ink);
+    margin-bottom:18px;letter-spacing:.12em;
+  }
+  .gate-text .note{
+    display:block;margin-top:16px;font-size:12.5px;color:var(--ink-faint);
+    border-top:1px solid rgba(38,34,30,.18);padding-top:12px;line-height:1.9;
+  }
+  .demo-link{
+    display:inline-block;margin-top:14px;color:var(--mist);cursor:pointer;
+    font-size:13px;text-decoration:underline;text-underline-offset:4px;
+    text-decoration-color:rgba(61,74,82,.4);letter-spacing:.08em;
+  }
+  .demo-link:hover{color:var(--cinnabar);}
+
+  /* 墨条按钮 */
+  .ink-btn{
+    display:inline-block;margin-top:26px;cursor:pointer;border:none;outline:none;
+    font-family:"Ma Shan Zheng","STKaiti","KaiTi",serif;
+    font-size:24px;letter-spacing:.28em;color:#f4efe4;
+    padding:14px 34px 14px 40px;
+    background:linear-gradient(175deg,#332e27,#211d18 55%,#2c2721);
+    box-shadow:0 3px 0 rgba(20,17,13,.55), inset 0 1px 0 rgba(255,250,235,.12), inset 0 -2px 4px rgba(0,0,0,.35);
+    border-radius:2px;position:relative;
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .ink-btn:hover{transform:translateY(-2px);box-shadow:0 5px 0 rgba(20,17,13,.5), inset 0 1px 0 rgba(255,250,235,.15), inset 0 -2px 4px rgba(0,0,0,.35);}
+  .ink-btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(20,17,13,.55), inset 0 1px 3px rgba(0,0,0,.4);}
+
+  /* ---------- 听声主界面 ---------- */
+  #main{position:absolute;inset:0;display:none;}
+  #main.show{display:block;}
+  #canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+
+  .side-title{
+    position:absolute;top:40px;right:44px;z-index:3;
+    writing-mode:vertical-rl;text-orientation:upright;
+    font-family:"Ma Shan Zheng","STKaiti","KaiTi",serif;
+    font-size:44px;letter-spacing:.4em;color:var(--ink);
+    text-shadow:0 0 0 transparent;line-height:1;
+  }
+  .side-seal{position:absolute;top:0;right:46px;width:30px;height:30px;z-index:3;}
+
+  /* 大分贝 + 场景 */
+  .reading{
+    position:absolute;left:clamp(28px,8vw,120px);top:16vh;z-index:3;pointer-events:none;
+    display:flex;align-items:baseline;gap:14px;
+  }
+  .reading .num{
+    font-family:"Ma Shan Zheng","STKaiti","KaiTi",serif;
+    font-size:clamp(88px,14vw,168px);line-height:.95;color:var(--ink);
+    min-width:2.1em;
+  }
+  .reading .unit{font-size:22px;color:var(--ink-faint);letter-spacing:.2em;}
+
+  .scene{
+    position:absolute;left:clamp(28px,8vw,120px);top:calc(16vh + clamp(88px,14vw,168px)*1.05 + 18px);
+    z-index:3;pointer-events:none;max-width:60vw;
+  }
+  .scene .tag{
+    display:inline-block;font-size:12px;letter-spacing:.3em;color:var(--cinnabar);
+    border:1px solid rgba(179,64,47,.45);padding:3px 10px 3px 13px;margin-bottom:12px;
+  }
+  .scene .phrase{
+    font-family:"Ma Shan Zheng","STKaiti","KaiTi",serif;
+    font-size:clamp(30px,4.2vw,52px);color:var(--ink);line-height:1.5;letter-spacing:.1em;
+  }
+  .scene .sub{font-size:14px;color:var(--ink-soft);margin-top:8px;letter-spacing:.05em;line-height:1.9;}
+
+  /* 旁批（统计） */
+  .margin-notes{
+    position:absolute;right:44px;top:200px;z-index:3;pointer-events:none;
+    writing-mode:vertical-rl;font-size:14px;letter-spacing:.18em;line-height:2.4;
+    color:var(--ink-soft);
+  }
+  .margin-notes b{
+    font-weight:600;color:var(--cinnabar);margin-left:6px;
+    font-family:"Ma Shan Zheng","STKaiti","KaiTi",serif;font-size:17px;
+  }
+  .margin-notes .hl{
+    color:var(--ink-faint);font-size:12.5px;
+    border-right:1px solid rgba(38,34,30,.22);padding-right:10px;margin-left:10px;
+  }
+  .demo-badge{
+    position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:3;
+    font-size:12px;letter-spacing:.3em;color:var(--cinnabar);
+    border:1px solid rgba(179,64,47,.4);padding:4px 14px 4px 17px;background:rgba(244,239,228,.55);
+    display:none;
+  }
+  .foot-hint{
+    position:absolute;left:44px;bottom:26px;z-index:3;
+    font-size:12px;color:var(--ink-faint);letter-spacing:.12em;line-height:1.8;
+  }
+  @media (max-width:760px){
+    .side-title{font-size:30px;right:20px;}
+    .side-seal{right:22px;}
+    .margin-notes{right:22px;top:150px;font-size:12px;}
+    .reading{top:12vh;}
+    .scene{max-width:80vw;}
+    .gate-inner{flex-direction:column;text-align:center;gap:30px;}
+    .v-title{writing-mode:horizontal-tb;letter-spacing:.2em;font-size:54px;}
+    .seal{align-self:center;margin:0;}
+  }
+
+/* 个人署签 · 悬浮底部居中 */
+.signature{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+  z-index:9999;display:inline-flex;align-items:center;
+  padding:5px 16px;border:1px solid transparent;border-radius:2px;
+  background:rgba(245,242,235,.88);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:var(--ink-3,#a49b8b);font-family:var(--serif,"Noto Serif SC","Songti SC",serif);
+  font-size:11px;letter-spacing:.18em;text-decoration:none;white-space:nowrap;
+  transition:border-radius .24s ease,border-color .24s ease,color .24s ease,background .24s ease;
+}
+.signature:hover{
+  border-radius:999px;border-color:var(--seal,#a8382b);
+  color:var(--seal,#a8382b);background:rgba(245,242,235,.98);
+}
+.signature:focus-visible{outline:2px solid var(--seal,#a8382b);outline-offset:2px}
+@media print{.signature{display:none !important}}
+
+/* ---------- 手机适配 ---------- */
+@media (max-width:720px){
+  html,body{height:auto !important;min-height:100%;overflow-x:hidden !important}
+  body{-webkit-tap-highlight-color:transparent}
+  input:not([type=range]):not([type=checkbox]),select,textarea{font-size:16px !important}
+  button{touch-action:manipulation;min-height:36px}
+  .page{padding:28px 18px 88px !important;max-width:100% !important}
+  .top{margin-bottom:28px !important;gap:12px !important;align-items:center !important}
+  .top h1{font-size:23px !important;letter-spacing:.16em}
+  .top .seal{width:22px;height:22px;line-height:22px;font-size:12px;margin-top:0}
+  .top .note,.top .meta{display:none !important}
+  .modes{gap:20px !important;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;margin-bottom:22px !important}
+  .mode{font-size:12.5px !important;padding-bottom:10px !important;flex:none}
+  #dropzone .inner,#drop .inner{padding:40px 14px !important}
+  .mark{width:30px;height:30px;line-height:28px;font-size:16px;margin-bottom:14px}
+  .samples{gap:12px !important}
+  .sample{flex:1 1 138px;width:auto;min-width:132px;max-width:100%}
+  .signature{bottom:8px !important;padding:4px 13px;font-size:10.5px}
+  #toasts{bottom:52px !important;max-width:92vw}
+  .toast{max-width:92vw}
+}
+
+@media (max-width:720px){
+  .side-title{top:22px;right:16px;font-size:26px}
+  .side-seal{top:0;right:18px;width:24px;height:24px}
+  .reading{left:20px;top:18vh;gap:10px}
+  .reading .num{font-size:82px;min-width:1.8em}
+  .reading .unit{font-size:16px}
+  .scene{left:20px;top:calc(18vh + 98px);max-width:calc(100vw - 40px)}
+  .scene .phrase{font-size:30px}
+  .scene .sub{font-size:12px;line-height:1.7}
+  .margin-notes{display:none}
+  .foot-hint{left:20px;bottom:96px;font-size:10.5px}
+  .demo-badge{bottom:54px;font-size:11px;padding:4px 12px 4px 15px}
+  .gate-inner{padding:0 24px}
+  .v-title{font-size:44px}
+  .signature{bottom:8px !important}
+}
+@media (max-width:720px){
+  html,body{height:100% !important;overflow:hidden !important}
+  #stage{height:100%}
+  #gate{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 0}
+  .gate-inner{height:auto}
+  .ink-btn{min-height:48px;font-size:22px}
+  .demo-link{display:inline-block;padding:8px 4px}
+}
+
+/* 工厂目录返回 */
+.inline-home{
+  font-size:11px;letter-spacing:.14em;color:var(--ink-3,#a49b8b);
+  text-decoration:none;border-bottom:1px solid var(--line-2,rgba(207,199,183,.9));
+  padding-bottom:2px;white-space:nowrap;
+  transition:color .2s,border-color .2s,border-radius .2s,padding .2s;
+}
+.inline-home:hover{color:var(--seal,#a8382b);border-color:var(--seal,#a8382b);border-radius:999px;padding:2px 10px}
+.home-link{
+  position:fixed;z-index:9997;padding:4px 12px;
+  border:1px solid var(--line-2,rgba(207,199,183,.9));border-radius:2px;
+  background:rgba(245,242,235,.88);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:var(--ink-3,#a49b8b);font-size:11px;letter-spacing:.14em;
+  text-decoration:none;white-space:nowrap;
+  transition:border-radius .22s,border-color .22s,color .22s;
+}
+.home-link:hover{border-radius:999px;border-color:var(--seal,#a8382b);color:var(--seal,#a8382b)}
+.home-tr{top:16px;right:18px}
+.home-tl{top:16px;left:16px}
+@media (max-width:720px){
+  .inline-home{font-size:10px}
+  .home-link{top:10px;padding:6px 12px;font-size:10.5px;min-height:32px;display:inline-flex;align-items:center}
+  .home-tr{right:12px}
+  .home-tl{left:12px}
+}
+.home-link:hover{color:var(--cinnabar);border-color:var(--cinnabar)}
+@media print{.inline-home,.home-link{display:none !important}}
+</style>
+</head>
+<body>
+<a class="home-link home-tl" href="index.html">工厂目录</a>
+<div id="stage">
+
+  <!-- 启页 -->
+  <section id="gate">
+    <div class="gate-inner">
+      <div style="display:flex;align-items:flex-start;">
+        <div class="v-title">闻声</div>
+        <svg class="seal" viewBox="0 0 64 64" aria-hidden="true">
+          <rect x="3" y="3" width="58" height="58" rx="5" fill="#b3402f"/>
+          <rect x="7.5" y="7.5" width="49" height="49" rx="3" fill="none" stroke="#f4efe4" stroke-width="2"/>
+          <text x="32" y="30" text-anchor="middle" font-size="17" fill="#f4efe4" font-family="STKaiti,KaiTi,serif">听之</text>
+          <text x="32" y="50" text-anchor="middle" font-size="17" fill="#f4efe4" font-family="STKaiti,KaiTi,serif">已矣</text>
+        </svg>
+      </div>
+      <div class="gate-text">
+        <h2>入席听声，观其墨韵</h2>
+        「闻声」以麦克风拾取周遭声响，量其轻重，绘成墨晕涟漪与声迹长卷，再对照古人生活的喧寂——静夜松风，或市集叫卖，皆可一一听见。<br>
+        阁下需授予麦克风权限，方得入席。所测为相对声级（约 0–100 dB），非计权标准值，聊作案头清玩。
+        <span class="note">页面转入后台时，采集自行停歇；声音越响，墨晕扩散越疾、着墨越浓。</span>
+        <button class="ink-btn" id="btn-enter">入席听声</button><br>
+        <span class="demo-link" id="btn-demo">不授权？意念听声（演示）</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主界面 -->
+  <section id="main">
+    <canvas id="canvas"></canvas>
+    <svg class="side-seal" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="3" y="3" width="58" height="58" rx="5" fill="#b3402f"/>
+      <rect x="7.5" y="7.5" width="49" height="49" rx="3" fill="none" stroke="#f4efe4" stroke-width="2"/>
+      <text x="32" y="42" text-anchor="middle" font-size="24" fill="#f4efe4" font-family="STKaiti,KaiTi,serif">声</text>
+    </svg>
+    <div class="side-title">闻声</div>
+
+    <div class="reading">
+      <span class="num" id="db-num">——</span>
+      <span class="unit">dB</span>
+    </div>
+    <div class="scene">
+      <span class="tag" id="scene-tag">候声</span>
+      <div class="phrase" id="scene-phrase">侧耳，听风来</div>
+      <div class="sub" id="scene-sub">正在聆听周遭声响……</div>
+    </div>
+
+    <div class="margin-notes" id="notes">
+      <span>本席最高<b id="st-max">——</b></span>
+      <span>平均<b id="st-avg">——</b></span>
+      <span class="hl" id="st-time">未几</span>
+    </div>
+
+    <div class="demo-badge" id="demo-badge">意念听声 · 此为演示数据</div>
+    <div class="foot-hint">相对声级 · 非计权标准值<br>声愈响，墨晕愈疾愈浓</div>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 常量与场景映射 ---------- */
+  var EMA_DISPLAY = 0.1, EMA_CURVE = 0.05;
+  var SCENES = [
+    {max:20,  tag:"绝静", phrase:"雪落空山，万籁俱寂", sub:"几不可闻，如置荒谷"},
+    {max:30,  tag:"至静", phrase:"静夜松风，针坠可闻", sub:"极静，松针落地亦有声"},
+    {max:40,  tag:"幽静", phrase:"檐下滴雨，灯下翻书", sub:"细雨敲檐，纸页轻翻"},
+    {max:55,  tag:"清和", phrase:"茶肆低语，溪涧潺潺", sub:"闲谈浅斟，流水绕石"},
+    {max:65,  tag:"市声", phrase:"市集叫卖，檐铃轻响", sub:"人声渐稠，铃铎随风"},
+    {max:75,  tag:"喧阗", phrase:"骤雨打荷，磨刀霍霍", sub:"骤雨急荷，磨刀声厉"},
+    {max:85,  tag:"鼎沸", phrase:"钟鼓齐鸣，千军过桥", sub:"钟鼓震瓦，万蹄踏桥"},
+    {max:95,  tag:"震耳", phrase:"惊雷破空，山崩地裂", sub:"惊雷当空，其声迫人"},
+    {max:1000,tag:"雷霆", phrase:"天倾西北，声不可久", sub:"久候于此，伤耳，宜避"}
+  ];
+
+  /* ---------- DOM ---------- */
+  var gate=document.getElementById("gate"),
+      main=document.getElementById("main"),
+      canvas=document.getElementById("canvas"),
+      ctx=canvas.getContext("2d"),
+      numEl=document.getElementById("db-num"),
+      tagEl=document.getElementById("scene-tag"),
+      phraseEl=document.getElementById("scene-phrase"),
+      subEl=document.getElementById("scene-sub"),
+      maxEl=document.getElementById("st-max"),
+      avgEl=document.getElementById("st-avg"),
+      timeEl=document.getElementById("st-time"),
+      demoBadge=document.getElementById("demo-badge");
+
+  /* ---------- 状态 ---------- */
+  var audioCtx=null, analyser=null, timeBuf=null, micStream=null;
+  var mode="idle";            // idle | live | demo
+  var running=false;
+  var emaDisp=null, emaCurve=null;
+  var sessMax=0, sessSum=0, sessN=0, sessStart=0;
+  var curScene=null;
+  var noticeHold=0;          // 提示语（如"转入意念听声"）在此时刻之前不被场景文案覆盖
+
+  /* ---------- 画布尺寸 ---------- */
+  var W=0,H=0,DPR=1;
+  function resize(){
+    DPR=Math.min(window.devicePixelRatio||1,2);
+    W=window.innerWidth;H=window.innerHeight;
+    canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener("resize",resize);
+  resize();
+
+  /* ---------- 墨晕涟漪 ---------- */
+  var ripples=[]; // {x,y,r,vr,alpha,decay,wide}
+  var lastRipple=0;
+
+  function spawnRipples(db,now){
+    // 响则频繁生成、扩散快、浓
+    var interval = db<40?900 : db<55?550 : db<65?330 : db<75?220 : 140;
+    if(now-lastRipple<interval) return;
+    lastRipple=now;
+    var loud=Math.max(0,Math.min(1,(db-25)/65));
+    var n = db<45?1 : db<65?2 : db<80?3 : 4;
+    for(var i=0;i<n;i++){
+      ripples.push({
+        x: W*0.62 + (Math.random()-0.5)*W*0.18,
+        y: H*0.52 + (Math.random()-0.5)*H*0.16,
+        r: 6+Math.random()*10,
+        vr: (0.25+loud*1.5)*(0.8+Math.random()*0.4),
+        alpha: 0.05+loud*0.22*Math.random(),
+        decay: 0.0009+ (1-loud)*0.0008,
+        wide: 0.5+loud*0.8
+      });
+    }
+    if(ripples.length>60) ripples.splice(0,ripples.length-60);
+  }
+  function drawRipples(dt){
+    for(var i=ripples.length-1;i>=0;i--){
+      var p=ripples[i];
+      p.r+=p.vr*dt;
+      p.alpha-=p.decay*dt;
+      if(p.alpha<=0.012||p.r>Math.max(W,H)){ripples.splice(i,1);continue;}
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      // 多层同心圆，模拟墨晕浓淡
+      for(var k=0;k<3;k++){
+        var rr=p.r*(1-k*0.13);
+        ctx.beginPath();
+        // 手抖感：圆心轻微漂移
+        ctx.arc((Math.sin(p.r*0.05+k)*1.5), (Math.cos(p.r*0.04+k)*1.5), rr, 0, Math.PI*2);
+        ctx.strokeStyle="rgba(38,34,30,"+(p.alpha*(1-k*0.28)).toFixed(4)+")";
+        ctx.lineWidth=(1.6-k*0.4)*p.wide;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  /* ---------- 声迹（水墨心电图） ---------- */
+  var trace=[]; // 归一化 0..1
+  var TRACE_MAX=520;
+  function pushTrace(v){
+    trace.push(v);
+    if(trace.length>TRACE_MAX) trace.shift();
+  }
+  function drawTrace(){
+    if(trace.length<2) return;
+    var baseY=H*0.78, amp=H*0.16;
+    var x0=W*0.14, x1=W*0.9;
+    var step=(x1-x0)/(TRACE_MAX-1);
+    var startX=x1-(trace.length-1)*step;
+
+    ctx.save();
+    ctx.lineJoin="round";ctx.lineCap="round";
+    // 底层淡影（洇墨）
+    ctx.beginPath();
+    for(var i=0;i<trace.length;i++){
+      var x=startX+i*step, y=baseY-trace[i]*amp;
+      if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle="rgba(38,34,30,0.08)";ctx.lineWidth=7;ctx.stroke();
+    // 主笔
+    ctx.beginPath();
+    for(var i2=0;i2<trace.length;i2++){
+      var x2=startX+i2*step, y2=baseY-trace[i2]*amp;
+      if(i2===0)ctx.moveTo(x2,y2);
+      else{
+        // 笔锋粗细：值变化剧烈处（速度感）线细，平缓处线粗
+        var dv=Math.abs(trace[i2]-trace[i2-1]);
+        var speedW=Math.max(0.6, 3.4-dv*22);
+        ctx.lineWidth=speedW;
+        ctx.lineTo(x2,y2);
+      }
+    }
+    ctx.strokeStyle="rgba(38,34,30,0.82)";ctx.lineWidth=2.6;ctx.stroke();
+    // 笔端朱点
+    var lx=startX+(trace.length-1)*step, ly=baseY-trace[trace.length-1]*amp;
+    ctx.beginPath();ctx.arc(lx,ly,2.6,0,Math.PI*2);
+    ctx.fillStyle="rgba(179,64,47,0.85)";ctx.fill();
+    // 基线（水面）
+    ctx.beginPath();ctx.moveTo(x0-14,baseY+2);ctx.lineTo(x1+14,baseY+2);
+    ctx.strokeStyle="rgba(61,74,82,0.28)";ctx.lineWidth=1;ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- 远山一角 ---------- */
+  function drawHill(){
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0,H);
+    ctx.lineTo(0,H*0.88);
+    ctx.quadraticCurveTo(W*0.22,H*0.72,W*0.46,H*0.865);
+    ctx.quadraticCurveTo(W*0.72,H*0.95,W,H*0.82);
+    ctx.lineTo(W,H);ctx.closePath();
+    ctx.fillStyle="rgba(61,74,82,0.10)";ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---------- dB 采集与映射 ---------- */
+  function readDb(){
+    analyser.getByteTimeDomainData(timeBuf);
+    var sum=0;
+    for(var i=0;i<timeBuf.length;i++){var v=(timeBuf[i]-128)/128;sum+=v*v;}
+    var rms=Math.sqrt(sum/timeBuf.length);          // 0..1 dBFS
+    var dbfs=20*Math.log10(Math.max(rms,1e-6));      // 约 -120..0
+    // 映射到 0–100 相对声级
+    var rel=Math.round((dbfs+70)*(100/70));
+    if(rel<0)rel=0; if(rel>100)rel=100;
+    return rel;
+  }
+
+  /* ---------- 演示噪声（意念听声） ---------- */
+  var demoT=0;
+  function demoDb(dt){
+    demoT+=dt;
+    var base=44+Math.sin(demoT*0.10)*7+Math.sin(demoT*0.031+1.7)*5;
+    var gust=Math.max(0,Math.sin(demoT*0.5)*Math.sin(demoT*0.13+0.6));
+    var spike=(Math.sin(demoT*0.9)>0.985)?22:0;
+    var v=base+gust*14+spike+(Math.random()-0.5)*4;
+    return Math.max(18,Math.min(97,Math.round(v)));
+  }
+
+  /* ---------- 场景查找 ---------- */
+  function sceneFor(db){
+    for(var i=0;i<SCENES.length;i++) if(db<=SCENES[i].max) return SCENES[i];
+    return SCENES[SCENES.length-1];
+  }
+
+  /* ---------- 主循环 ---------- */
+  var lastFrame=0, lastSceneChange=0, lastNum=0, statClock=0;
+  var histSum=0,histN=0; // 短窗均值，供曲线
+
+  function loop(ts){
+    if(!running){return;}
+    requestAnimationFrame(loop);
+    var dtms=Math.min(50,ts-lastFrame||16);lastFrame=ts;
+    var dt=dtms/1000;
+
+    var rawDb;
+    if(mode==="live"){ rawDb=readDb(); }
+    else if(mode==="demo"){ rawDb=demoDb(dt); }
+    else { return; }
+
+    emaDisp  = emaDisp===null ?rawDb : emaDisp +(rawDb-emaDisp)*EMA_DISPLAY;
+    emaCurve = emaCurve===null?rawDb : emaCurve+(rawDb-emaCurve)*EMA_CURVE;
+
+    // 会话统计
+    sessSum+=emaDisp;sessN++;
+    if(emaDisp>sessMax) sessMax=emaDisp;
+
+    // 渲染
+    ctx.clearRect(0,0,W,H);
+    drawHill();
+    spawnRipples(emaDisp,ts);
+    drawRipples(dtms);
+    drawTrace();
+
+    // 数字：节流更新
+    if(ts-lastNum>180){
+      lastNum=ts;
+      var shown=Math.round(emaDisp);
+      numEl.textContent=shown;
+      maxEl.textContent=Math.round(sessMax);
+      avgEl.textContent=sessN?Math.round(sessSum/sessN):"—";
+    }
+    // 场景：避免抖动，1.2s 内不换
+    var sc=sceneFor(Math.round(emaDisp));
+    if(sc!==curScene && ts-lastSceneChange>1200){
+      curScene=sc;lastSceneChange=ts;
+      tagEl.textContent=sc.tag;phraseEl.textContent=sc.phrase;
+    }
+    // 旁批：进入时写的说明要停留一会儿，否则下一帧就被场景文案盖掉，用户根本看不到
+    if(curScene && performance.now()>=noticeHold && subEl.textContent!==curScene.sub) subEl.textContent=curScene.sub;
+    // 旁批时长
+    if(ts-statClock>4000){
+      statClock=ts;
+      var mins=Math.floor((ts-sessStart)/60000), secs=Math.floor(((ts-sessStart)%60000)/1000);
+      timeEl.textContent = mins>0? (mins+"分"+(secs<10?"0":"")+secs+"秒") : (secs<10?"":"")+secs+"秒";
+    }
+
+    // 声迹入栈
+    histSum+=emaCurve;histN++;
+    if(histN>=2){pushTrace(Math.max(0.03,Math.min(1,(histSum/histN-15)/80)));histSum=0;histN=0;}
+  }
+
+  /* ---------- 启动 ---------- */
+  function startLoop(){
+    if(running) return;
+    running=true;lastFrame=0;lastRipple=0;
+    requestAnimationFrame(loop);
+  }
+  function stopLoop(){running=false;}
+
+  function enter(demoMode){
+    /* 仅当切换到演示模式时才释放实时麦克风；实时模式必须保留刚获取的流 */
+    if(demoMode && micStream){micStream.getTracks().forEach(function(t){t.stop();});micStream=null;}
+    if(demoMode && audioCtx){audioCtx.close();audioCtx=null;analyser=null;}
+    sessStart=performance.now();emaDisp=null;emaCurve=null;
+    sessMax=0;sessSum=0;sessN=0;trace.length=0;ripples.length=0;
+    curScene=null;   // 重新进入时场景按新数据刷新；实时模式不带说明，清掉上一模式留下的提示
+    if(!demoMode) noticeHold=0;
+    gate.classList.add("hide");
+    main.classList.add("show");
+    mode=demoMode?"demo":"live";
+    demoBadge.style.display=demoMode?"inline-block":"none";
+    setTimeout(function(){gate.style.display="none";},1200);
+    startLoop();
+  }
+
+  document.getElementById("btn-enter").addEventListener("click",function(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      // 无 API：意念听声
+      enter(true);
+      subEl.textContent="浏览器未允麦克风，此为意念听声（演示数据）。";noticeHold=performance.now()+5000;
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      micStream=stream;
+      if(audioCtx){audioCtx.close();}
+      var AC=window.AudioContext||window.webkitAudioContext;
+      audioCtx=new AC();
+      return audioCtx.resume().then(function(){
+        // 授权期间若已切到演示模式，上下文已被释放，这里不能再接麦克风
+        if(!audioCtx){stream.getTracks().forEach(function(t){t.stop();});return;}
+        var src=audioCtx.createMediaStreamSource(stream);
+        analyser=audioCtx.createAnalyser();
+        analyser.fftSize=2048;
+        timeBuf=new Uint8Array(analyser.fftSize);
+        src.connect(analyser);
+        enter(false);
+      });
+    }).catch(function(){
+      // 授权被拒：降级
+      enter(true);
+      subEl.textContent="未获麦克风之邀，转入意念听声（演示数据）。";noticeHold=performance.now()+5000;
+    });
+  });
+
+  document.getElementById("btn-demo").addEventListener("click",function(){
+    enter(true);
+    subEl.textContent="此刻为意念听声，所示皆为演示数据。";noticeHold=performance.now()+5000;
+  });
+
+  /* ---------- 后台暂停 ---------- */
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){
+      stopLoop();
+      if(audioCtx&&audioCtx.state==="running") audioCtx.suspend();
+    }else{
+      if(mode==="live"||mode==="demo"){
+        if(audioCtx&&audioCtx.state==="suspended") audioCtx.resume();
+        startLoop();
+      }
+    }
+  });
+
+  /* ---------- 关闭时释放 ---------- */
+  window.addEventListener("beforeunload",function(){
+    if(micStream) micStream.getTracks().forEach(function(t){t.stop();});
+    if(audioCtx) audioCtx.close();
+  });
+})();
+</script>
+<a class="signature" href="https://weidenglu.com" target="_blank" rel="noopener noreferrer">未登录 · 亲署</a>
+</body>
+</html>

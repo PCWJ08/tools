@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>密码锻造局</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23a8382b'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='19' fill='%23f5f2eb' font-family='serif'%3E%E9%94%BB%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f5f2eb; --surface:#fff; --soft:#faf8f3;
+  --ink:#26221e; --ink-2:#6a6356; --ink-3:#a49b8b;
+  --line:#e1dbce; --line-2:#cfc7b7;
+  --ink2:var(--ink-2); --ink3:var(--ink-3); --line2:var(--line-2);
+  --seal:#a8382b; --ok:#47795c; --warn:#9a7438; --bad:#a3483f;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --mono:"SFMono-Regular",Consolas,"Cascadia Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.6;overflow:hidden;-webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:12px;border:1px solid rgba(38,34,30,.07);
+  pointer-events:none;z-index:0;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.045;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+::selection{background:rgba(168,56,43,.14)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#d8d3ca;border:2px solid transparent;background-clip:padding-box;border-radius:5px}
+:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+
+.sheet{position:relative;z-index:1;height:100vh;display:flex;flex-direction:column;max-width:1080px;margin:0 auto;padding:0 40px}
+.top{display:flex;align-items:flex-start;gap:16px;padding:46px 0 26px;flex:none}
+.top h1{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:.22em;line-height:1.2}
+.seal{
+  width:26px;height:26px;flex:none;margin-top:4px;
+  background:var(--seal);color:var(--paper);
+  font-family:var(--serif);font-size:14px;line-height:26px;text-align:center;
+  transform:rotate(-3deg);box-shadow:inset 0 0 0 1.5px rgba(245,242,235,.7);
+}
+.top .note{margin-left:auto;font-size:11px;color:var(--ink-3);letter-spacing:.16em;padding-top:10px}
+
+.cols{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:44px;min-height:0;padding-bottom:40px}
+.col{
+  border-top:1px solid var(--line-2);padding-top:18px;
+  display:flex;flex-direction:column;min-height:0;
+}
+.col-head{display:flex;align-items:baseline;gap:12px;margin-bottom:22px;flex:none}
+.col-head .num{font-family:var(--serif);font-size:12px;color:var(--seal)}
+.col-head h2{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.22em}
+
+/* 模式条 */
+.seg{display:flex;gap:30px;border-bottom:1px solid var(--line);margin-bottom:22px;flex:none}
+.seg button{
+  padding:0 0 11px;border:none;background:transparent;color:var(--ink-3);
+  font-size:13px;letter-spacing:.14em;position:relative;
+}
+.seg button:hover{color:var(--ink-2)}
+.seg button.on{color:var(--ink)}
+.seg button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--seal)}
+
+.row{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex:none}
+.row label{font-size:12px;color:var(--ink-2);letter-spacing:.14em;white-space:nowrap;min-width:46px}
+.val{font-family:var(--mono);font-size:12px;color:var(--seal);min-width:28px;text-align:right}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;flex:1;height:2px;
+  background:linear-gradient(90deg,var(--seal) var(--fill,50%),var(--line-2) var(--fill,50%));
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+  background:var(--paper);border:1.5px solid var(--seal);cursor:pointer;
+}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;flex:none}
+.chip{
+  padding:5px 12px;border:1px solid var(--line-2);background:transparent;
+  color:var(--ink-2);font-size:12px;letter-spacing:.08em;
+}
+.chip:hover{border-color:var(--ink);color:var(--ink)}
+.chip.on{border-color:var(--seal);color:var(--seal);background:rgba(168,56,43,.05)}
+.chip.check{display:inline-flex;align-items:center;gap:6px}
+.chip.check::before{content:"";width:10px;height:10px;border:1px solid var(--line-2)}
+.chip.check.on::before{content:"";background:var(--seal);border-color:var(--seal)}
+
+.actions{display:flex;gap:10px;margin-bottom:18px;flex:none}
+.btn{padding:8px 18px;font-size:12px;letter-spacing:.14em;border:1px solid transparent;border-radius:2px}
+.btn-primary{background:var(--ink);color:var(--paper)}
+.btn-primary:hover{background:var(--seal)}
+.btn-ghost{background:transparent;border-color:var(--line-2);color:var(--ink-2)}
+.btn-ghost:hover{border-color:var(--ink);color:var(--ink)}
+select{
+  -webkit-appearance:none;appearance:none;
+  background-color:rgba(255,255,255,.55);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23a8382b' stroke-width='1.4' stroke-linecap='square'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:10px 7px;
+  border:1px solid var(--line-2);border-radius:2px;
+  height:36px;padding:0 32px 0 11px;line-height:34px;
+  font-size:13px;color:var(--ink);cursor:pointer;
+  transition:border-color .2s,background-color .2s;
+}
+select:hover{border-color:var(--ink-2)}
+select:focus{outline:none;border-color:var(--seal);background-color:rgba(255,255,255,.85)}
+select option{background:var(--paper);color:var(--ink);font-size:14px}
+#phraseOpts .row select{flex:1;min-width:110px;max-width:170px}
+#phraseOpts .row .chip.check{flex:none;white-space:nowrap}
+
+.list{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
+.pw{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 4px}
+.pw:first-child{border-top:1px solid var(--line)}
+.pw code{flex:1;font-family:var(--mono);font-size:13.5px;color:var(--ink);word-break:break-all;letter-spacing:.3px}
+.pw .bar{width:3px;height:22px;flex:none}
+.pw button{
+  border:1px solid var(--line-2);background:transparent;color:var(--ink-2);
+  padding:3px 10px;font-size:11px;letter-spacing:.1em;flex:none;
+}
+.pw button:hover{color:var(--seal);border-color:var(--seal)}
+.pw button.copied{color:var(--ok);border-color:var(--ok)}
+
+/* 鉴强 */
+#pwIn{
+  width:100%;background:rgba(255,255,255,.55);border:1px solid var(--line-2);
+  padding:11px 13px;font-family:var(--mono);font-size:14px;letter-spacing:.4px;flex:none;
+}
+#pwIn::placeholder{color:var(--ink-3);font-family:inherit;letter-spacing:0}
+#pwIn:focus{outline:none;border-color:var(--seal)}
+.meter{margin:22px 0 12px;flex:none}
+.meter-bar{height:4px;background:var(--line);overflow:hidden}
+.meter-bar i{display:block;height:100%;width:0;transition:width .25s,background .25s}
+.meter-line{display:flex;justify-content:space-between;align-items:baseline;margin-top:9px;font-size:12px;color:var(--ink-2)}
+.meter-line b{font-size:13.5px}
+.meter-line .bits{font-family:var(--mono);color:var(--ink-3);font-size:11.5px}
+.crack{
+  font-size:11.5px;color:var(--ink-3);padding:10px 12px;background:rgba(255,255,255,.4);
+  border-left:2px solid var(--line-2);margin-bottom:16px;flex:none;
+}
+.crack b{font-family:var(--mono);font-weight:600;color:var(--ink-2)}
+.issues{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;font-size:12px;min-height:0}
+.issue{padding:7px 11px;border-left:2px solid var(--warn);background:rgba(255,255,255,.4);color:var(--ink-2)}
+.issue.good{border-left-color:var(--ok)}
+.issue.bad{border-left-color:var(--bad)}
+.idle{color:var(--ink-3);font-size:12px}
+
+#toasts{position:fixed;bottom:56px;left:50%;transform:translateX(-50%);z-index:50;pointer-events:none}
+.toast{
+  background:var(--surface);border:1px solid var(--line-2);border-left:3px solid var(--seal);
+  padding:8px 15px;font-size:12.5px;animation:in .2s ease;
+}
+.toast.ok{border-left-color:var(--ok)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.toast.out{opacity:0;transition:opacity .25s}
+
+@media (max-width:760px){
+  body{overflow:auto}
+  .sheet{height:auto;min-height:100vh;padding:0 20px}
+  .top{padding:32px 0 22px}
+  .cols{grid-template-columns:1fr;gap:30px}
+  .col{min-height:320px}
+}
+
+/* 个人署签 · 悬浮底部居中 */
+.signature{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+  z-index:9999;display:inline-flex;align-items:center;
+  padding:5px 16px;border:1px solid transparent;border-radius:2px;
+  background:rgba(245,242,235,.88);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:var(--ink-3,#a49b8b);font-family:var(--serif,"Noto Serif SC","Songti SC",serif);
+  font-size:11px;letter-spacing:.18em;text-decoration:none;white-space:nowrap;
+  transition:border-radius .24s ease,border-color .24s ease,color .24s ease,background .24s ease;
+}
+.signature:hover{
+  border-radius:999px;border-color:var(--seal,#a8382b);
+  color:var(--seal,#a8382b);background:rgba(245,242,235,.98);
+}
+.signature:focus-visible{outline:2px solid var(--seal,#a8382b);outline-offset:2px}
+@media print{.signature{display:none !important}}
+
+/* ---------- 手机适配 ---------- */
+@media (max-width:720px){
+  html,body{height:auto !important;min-height:100%;overflow-x:hidden !important}
+  body{-webkit-tap-highlight-color:transparent}
+  input:not([type=range]):not([type=checkbox]),select,textarea{font-size:16px !important}
+  button{touch-action:manipulation;min-height:36px}
+  .page{padding:28px 18px 88px !important;max-width:100% !important}
+  .top{margin-bottom:28px !important;gap:12px !important;align-items:center !important}
+  .top h1{font-size:23px !important;letter-spacing:.16em}
+  .top .seal{width:22px;height:22px;line-height:22px;font-size:12px;margin-top:0}
+  .top .note,.top .meta{display:none !important}
+  .modes{gap:20px !important;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;margin-bottom:22px !important}
+  .mode{font-size:12.5px !important;padding-bottom:10px !important;flex:none}
+  #dropzone .inner,#drop .inner{padding:40px 14px !important}
+  .mark{width:30px;height:30px;line-height:28px;font-size:16px;margin-bottom:14px}
+  .samples{gap:12px !important}
+  .sample{flex:1 1 138px;width:auto;min-width:132px;max-width:100%}
+  .signature{bottom:8px !important;padding:4px 13px;font-size:10.5px}
+  #toasts{bottom:52px !important;max-width:92vw}
+  .toast{max-width:92vw}
+}
+
+@media (max-width:720px){
+  .sheet{padding:0 18px}
+  .top{padding:28px 0 18px !important;gap:12px}
+  .top h1{font-size:23px !important}
+  .cols{gap:26px;padding-bottom:40px}
+  .col{padding-top:14px}
+  .col-head{margin-bottom:14px}
+  .seg{gap:24px}
+  .seg button{padding:7px 0}
+  .chip{padding:7px 11px;min-height:36px}
+  .btn{padding:9px 16px}
+  .row{gap:10px}
+  .row label{min-width:42px}
+  #phraseOpts .row select{flex:1;min-width:0;max-width:none;height:42px;font-size:16px;padding:0 34px 0 12px}
+  .pw code{font-size:12.5px}
+  .pw button{min-height:36px;padding:5px 11px}
+  .signature{bottom:8px !important}
+}
+
+/* 工厂目录返回 */
+.inline-home{
+  font-size:11px;letter-spacing:.14em;color:var(--ink-3,#a49b8b);
+  text-decoration:none;border-bottom:1px solid var(--line-2,rgba(207,199,183,.9));
+  padding-bottom:2px;white-space:nowrap;
+  transition:color .2s,border-color .2s,border-radius .2s,padding .2s;
+}
+.inline-home:hover{color:var(--seal,#a8382b);border-color:var(--seal,#a8382b);border-radius:999px;padding:2px 10px}
+.home-link{
+  position:fixed;z-index:9997;padding:4px 12px;
+  border:1px solid var(--line-2,rgba(207,199,183,.9));border-radius:2px;
+  background:rgba(245,242,235,.88);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:var(--ink-3,#a49b8b);font-size:11px;letter-spacing:.14em;
+  text-decoration:none;white-space:nowrap;
+  transition:border-radius .22s,border-color .22s,color .22s;
+}
+.home-link:hover{border-radius:999px;border-color:var(--seal,#a8382b);color:var(--seal,#a8382b)}
+.home-tr{top:16px;right:18px}
+.home-tl{top:16px;left:16px}
+@media (max-width:720px){
+  .inline-home{font-size:10.5px;min-height:32px;display:inline-flex;align-items:center;padding:0 6px}
+  .home-link{top:10px;padding:3px 10px;font-size:10px}
+  .home-tr{right:12px}
+  .home-tl{left:12px}
+}
+@media print{.inline-home,.home-link{display:none !important}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="top">
+    <h1>密码锻造局</h1><span class="seal">锻</span>
+    <span class="note">本地 CSPRNG 随机 · 不联网</span>
+    <a class="inline-home" href="index.html">工厂目录</a>
+  </div>
+
+  <div class="cols">
+    <section class="col">
+      <div class="col-head"><span class="num">壹</span><h2>铸造</h2></div>
+      <div class="seg" id="modeSeg">
+        <button class="on" data-mode="rand" type="button">随机串</button>
+        <button data-mode="phrase" type="button">密码短语</button>
+      </div>
+
+      <div id="randOpts">
+        <div class="row">
+          <label for="lenRange">长度</label>
+          <input type="range" id="lenRange" min="6" max="64" value="16">
+          <span class="val" id="lenVal">16</span>
+        </div>
+        <div class="chips" id="charSets">
+          <button class="chip on" data-set="upper" type="button">大写</button>
+          <button class="chip on" data-set="lower" type="button">小写</button>
+          <button class="chip on" data-set="digit" type="button">数字</button>
+          <button class="chip on" data-set="symbol" type="button">符号</button>
+          <button class="chip check" data-set="noambiguous" type="button">排除易混淆</button>
+        </div>
+      </div>
+
+      <div id="phraseOpts" style="display:none">
+        <div class="row">
+          <label for="wordsRange">词数</label>
+          <input type="range" id="wordsRange" min="3" max="8" value="4">
+          <span class="val" id="wordsVal">4</span>
+        </div>
+        <div class="row">
+          <label for="sepSel">分隔符</label>
+          <select id="sepSel"><option value="-">-</option><option value=".">.</option><option value="_">_</option><option value=" ">空格</option></select>
+          <button class="chip check on" id="phraseNum" type="button">追加数字</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="genBtn" type="button">生成一组</button>
+        <button class="btn btn-ghost" id="copyAllBtn" type="button">全部复制</button>
+      </div>
+      <div class="list" id="pwOut"></div>
+    </section>
+
+    <section class="col">
+      <div class="col-head"><span class="num">贰</span><h2>鉴强</h2></div>
+      <input id="pwIn" type="text" placeholder="输入密码检测强度（仅本地计算）" autocomplete="off" spellcheck="false">
+      <div class="meter">
+        <div class="meter-bar"><i id="sbFill"></i></div>
+        <div class="meter-line"><b id="sbLabel">等待输入…</b><span class="bits">熵 <span id="sbEntropy">0</span> bits</span></div>
+      </div>
+      <div class="crack">离线暴力破解平均需 <b id="crackTime">—</b></div>
+      <div class="issues" id="issues"><div class="idle">输入后显示长度、字符池与风险提示。</div></div>
+    </section>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script>
+'use strict';
+/* ============ 密码锻造局 · 精简版 ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+function toast(msg, ok) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (ok ? ' ok' : '');
+  t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 250); }, 1800);
+}
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+}
+
+/* ============ CSPRNG ============ */
+function secureRandomInt(max) {
+  const limit = Math.floor(0xFFFFFFFF / max) * max;
+  const buf = new Uint32Array(1);
+  let v;
+  do { crypto.getRandomValues(buf); v = buf[0]; } while (v >= limit);
+  return v % max;
+}
+const SETS = {
+  upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  lower: 'abcdefghijklmnopqrstuvwxyz',
+  digit: '0123456789',
+  symbol: '!@#$%^&*()-_=+[]{};:,.<>?/~'
+};
+const AMBIGUOUS = /[0Oo1lI|`'"{}[\]()\/\\]/g;
+let enabledSets = ['upper', 'lower', 'digit', 'symbol'];
+let noAmbiguous = false;
+let mode = 'rand';
+
+function genPassword(len) {
+  const clean = s => noAmbiguous ? s.replace(AMBIGUOUS, '') : s;
+  const groups = enabledSets.map(k => clean(SETS[k])).filter(s => s.length);
+  const pool = groups.join('');
+  if (!pool) return null;
+  const picks = [];
+  if (len >= groups.length) for (const g of groups) picks.push(g[secureRandomInt(g.length)]);
+  while (picks.length < len) picks.push(pool[secureRandomInt(pool.length)]);
+  for (let i = picks.length - 1; i > 0; i--) {
+    const j = secureRandomInt(i + 1);
+    [picks[i], picks[j]] = [picks[j], picks[i]];
+  }
+  return picks.join('');
+}
+
+const WORDS = [...new Set(('苹果 河流 山峰 星光 海豚 书页 云朵 灯塔 柠檬 蜂蜜 松树 岩石 月光 车站 花园 猫咪 银杏 咖啡 极光 竹林 风筝 雨滴 篝火 骆驼 冰川 番茄 铃铛 麦田 蜡烛 港口 石桥 蝴蝶 火车 温泉 橄榄 蜻蜓 木屋 沙漠 雪松 溪流 铁塔 果园 帆船 蜂鸟 落叶 春风 夜空 蝉鸣 屋檐 竹笛 荷塘 麻雀 砖墙 柑橘 曙光 层云 渡口 枫叶 陶罐 篱笆 草原 铃兰 磨坊 雾气 桃子 泉水 稻田 芝士 橡树 拱门 星尘 涟漪 露珠 城堡 蓝鲸 麦浪 苔藓 萤火 磁石 杏仁 佛手 橱窗 竹马 星河 雪原 桥墩 果冻 蜡染 山谷 蜜柑 鸽子 桦树 岛屿 雷雨 灯芯 枸杞 藤蔓 风铃 盐田 茉莉 琥珀 蕾丝 蜃楼 砖窑 苔原 鹰眼 鹅卵 崖壁 檀香 芦苇 棋盘 杉木 泥土 篷车 檐角 蕉叶 蕈类 蜡台 蜜蜂 山雀 陶笛 石榴 雪绒 灯影 橙皮 荔枝 麦芽 岩洞 潮汐 枫桥 雀跃 棉花 松果 石阶 灯笼 蜜枣 蕾铃 檀扇 麦香 檬果 樱桃 沉舟 棕榈 星火 檀木 橙子 榕树 荆棘 霞光 蜡纸 蜜桃 蜜糖 蕴积 檬泉 雪峰 蜡梅 竹影 芝麻 星野 蜜桔 果酱 蜜罐 麦穗 檐雨 柚子 蕉窗 蛋糕 蜡人 檀灯 蕈雨').split(/\s+/))];
+function genPhrase(words, addNum, sep) {
+  const picks = [];
+  for (let i = 0; i < words; i++) picks.push(WORDS[secureRandomInt(WORDS.length)]);
+  if (addNum) picks.push(String(secureRandomInt(100)).padStart(2, '0'));
+  return picks.join(sep);
+}
+
+/* ============ 熵与强度 ============ */
+function entropyOf(pw) {
+  let pool = 0;
+  if (/[a-z]/.test(pw)) pool += 26;
+  if (/[A-Z]/.test(pw)) pool += 26;
+  if (/\d/.test(pw)) pool += 10;
+  if (/[^a-zA-Z0-9\u3400-\u9fff]/.test(pw)) pool += 33;
+  const cjk = (pw.match(/[\u3400-\u9fff]/g) || []).length;
+  const other = pw.length - cjk;
+  return { bits: other * Math.log2(pool || 1) + cjk * Math.log2(3500), pool };
+}
+function levelOf(bits) {
+  if (bits < 40) return { text: '弱', color: 'var(--bad)' };
+  if (bits < 60) return { text: '偏弱', color: 'var(--warn)' };
+  if (bits < 80) return { text: '中等', color: 'var(--warn)' };
+  if (bits < 100) return { text: '强', color: 'var(--ok)' };
+  return { text: '非常强', color: 'var(--ok)' };
+}
+function fmtTime(sec) {
+  if (!isFinite(sec)) return '宇宙尺度之外';
+  const units = [['秒',60],['分钟',60],['小时',24],['天',30],['个月',12],['年',1000],['千年',1000],['百万年',1000],['亿年',Infinity]];
+  let v = sec, i = 0;
+  while (i < units.length - 1 && v >= units[i][1]) { v /= units[i][1]; i++; }
+  return (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('zh-CN')) + ' ' + units[i][0];
+}
+
+/* ============ 风险提示 ============ */
+const COMMON = ('123456 password 123456789 12345678 12345 qwerty abc123 111111 123123 admin 1234567890 ' +
+  'iloveyou 000000 monkey 666666 888888 admin123 1q2w3e4r 123465 password1 123qwe 654321 asdfgh ' +
+  'a123456 123abc qwerty123 1qaz2wsx password123 00000 letmein football 11111111 555555 dragon ' +
+  'sunshine princess qwertyuiop master welcome login superman trustno1 hunter2 abcdef 1234qwer ' +
+  'zxcvbnm 987654321 147258369 159753 753951 520520 1314520 woaini a12345678 12345678910').split(/\s+/);
+function analyze(pw) {
+  const out = [];
+  const low = pw.toLowerCase();
+  if (COMMON.some(c => c.toLowerCase() === low)) {
+    return { dead: true, list: [{ kind: 'bad', text: '常见弱密码字典成员，会被最先尝试' }] };
+  }
+  if (COMMON.some(c => c.length >= 4 && low.includes(c))) out.push({ kind: 'warn', text: '含常见弱密码片段（如 abc123、qwerty）' });
+  const walks = ['qwertyuiop','asdfghjkl','zxcvbnm','1234567890','qazwsx'];
+  let walkHit = false;
+  for (const w of walks) for (let i = 0; i + 3 <= w.length; i++) if (low.includes(w.slice(i, i + 4))) { walkHit = true; break; }
+  if (walkHit) out.push({ kind: 'warn', text: '含键盘行走片段' });
+  let run = 1;
+  for (let i = 1; i < pw.length; i++) {
+    const d = pw.charCodeAt(i) - pw.charCodeAt(i - 1);
+    run = (d === 1 || d === -1) ? run + 1 : 1;
+    if (run >= 4) { out.push({ kind: 'warn', text: '存在 4 位以上连续字符（abcd / 1234）' }); break; }
+  }
+  if (/(.)\1{2,}/.test(pw)) out.push({ kind: 'warn', text: '存在连续重复字符' });
+  if (/^(.{1,4})\1+$/.test(pw)) out.push({ kind: 'warn', text: '是短片段的简单重复' });
+  if (/^\d+$/.test(pw)) out.push({ kind: 'warn', text: '纯数字，字符池过小' });
+  if (pw.length < 12) out.push({ kind: 'warn', text: '长度不足 12 位' });
+  else out.push({ kind: 'good', text: '长度达标，暴力破解成本较高' });
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw) && /\d/.test(pw) && /[^a-zA-Z0-9]/.test(pw))
+    out.push({ kind: 'good', text: '四类字符齐全' });
+  return { dead: false, list: out.slice(0, 5) };
+}
+
+/* ============ 渲染 ============ */
+function renderPw(list, box) {
+  box.innerHTML = '';
+  for (const pw of list) {
+    const el = document.createElement('div');
+    el.className = 'pw';
+    const bar = document.createElement('span');
+    bar.className = 'bar';
+    bar.style.background = levelOf(entropyOf(pw).bits).color;
+    const code = document.createElement('code');
+    code.textContent = pw;
+    const btn = document.createElement('button');
+    btn.textContent = '复制';
+    btn.addEventListener('click', () => {
+      copyText(pw).then(() => {
+        btn.textContent = '已复制'; btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 1400);
+        toast('已复制', true);
+      });
+    });
+    el.append(bar, code, btn);
+    box.appendChild(el);
+  }
+}
+function generate() {
+  const list = [];
+  if (mode === 'rand') {
+    const len = +$('#lenRange').value;
+    for (let i = 0; i < 5; i++) {
+      const pw = genPassword(len);
+      if (!pw) { toast('请至少选择一个字符集'); return; }
+      list.push(pw);
+    }
+  } else {
+    for (let i = 0; i < 3; i++)
+      list.push(genPhrase(+$('#wordsRange').value, $('#phraseNum').classList.contains('on'), $('#sepSel').value));
+  }
+  renderPw(list, $('#pwOut'));
+}
+function audit() {
+  const pw = $('#pwIn').value;
+  const fill = $('#sbFill'), label = $('#sbLabel'), box = $('#issues');
+  box.innerHTML = '';
+  if (!pw) {
+    fill.style.width = '0'; label.textContent = '等待输入…'; label.style.color = 'var(--ink3)';
+    $('#sbEntropy').textContent = '0'; $('#crackTime').textContent = '—';
+    box.innerHTML = '<div class="idle">输入后显示长度、字符池与风险提示。</div>';
+    return;
+  }
+  const { bits } = entropyOf(pw);
+  const check = analyze(pw);
+  const eff = check.dead ? 0 : bits;
+  const lv = levelOf(eff);
+  fill.style.width = Math.min(100, eff / 120 * 100) + '%';
+  fill.style.background = lv.color;
+  label.textContent = lv.text; label.style.color = lv.color;
+  $('#sbEntropy').textContent = Math.round(eff);
+  const secs = Math.pow(2, eff) / 1e10 / 2;   /* 单张 GPU 离线暴力破解 */
+  $('#crackTime').textContent = check.dead ? '瞬间' : fmtTime(secs);
+  for (const it of check.list) {
+    const d = document.createElement('div');
+    d.className = 'issue ' + it.kind;
+    d.textContent = it.text;
+    box.appendChild(d);
+  }
+}
+
+/* ============ 事件 ============ */
+$('#modeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  mode = b.dataset.mode;
+  $$('#modeSeg button').forEach(x => x.classList.toggle('on', x === b));
+  $('#randOpts').style.display = mode === 'rand' ? '' : 'none';
+  $('#phraseOpts').style.display = mode === 'phrase' ? '' : 'none';
+  generate();
+});
+function bindRange(id, valId, min, max) {
+  const el = $(id);
+  el.addEventListener('input', () => {
+    $(valId).textContent = el.value;
+    el.style.setProperty('--fill', ((el.value - min) / (max - min) * 100) + '%');
+  });
+  el.dispatchEvent(new Event('input'));
+}
+bindRange('#lenRange', '#lenVal', 6, 64);
+bindRange('#wordsRange', '#wordsVal', 3, 8);
+$('#charSets').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  const set = b.dataset.set;
+  if (set === 'noambiguous') {
+    noAmbiguous = !noAmbiguous;
+    b.classList.toggle('on', noAmbiguous);
+  } else {
+    const i = enabledSets.indexOf(set);
+    if (i >= 0) {
+      if (enabledSets.length === 1) return toast('至少保留一个字符集');
+      enabledSets.splice(i, 1); b.classList.remove('on');
+    } else { enabledSets.push(set); b.classList.add('on'); }
+  }
+});
+$('#phraseNum').addEventListener('click', () => $('#phraseNum').classList.toggle('on'));
+$('#genBtn').addEventListener('click', generate);
+$('#copyAllBtn').addEventListener('click', () => {
+  // querySelectorAll 返回的是 NodeList，没有 map，要先转成数组
+  const codes = Array.from($$('#pwOut code'), c => c.textContent);
+  if (!codes.length) return toast('先生成密码');
+  copyText(codes.join('\n')).then(() => toast('已复制全部 ' + codes.length + ' 条', true));
+});
+$('#pwIn').addEventListener('input', audit);
+generate();
+</script>
+<a class="signature" href="https://weidenglu.com" target="_blank" rel="noopener noreferrer">未登录 · 亲署</a>
+</body>
+</html>

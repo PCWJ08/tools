@@ -75,6 +75,11 @@ a{color:inherit;text-decoration:none}
 }
 .work:hover .enter{color:var(--seal)}
 
+.section-head{display:flex;align-items:center;gap:16px;margin:64px 0 22px}
+.section-head .label{font-family:var(--serif);font-size:13px;letter-spacing:.3em;color:var(--ink);white-space:nowrap}
+.section-head .rule{flex:1;height:1px;background:var(--line)}
+.mini .work{min-height:186px;padding:24px 26px 22px}
+
 .foot{
   margin-top:58px;padding-top:14px;border-top:1px solid var(--line);
   font-size:11px;color:var(--ink-3);letter-spacing:.12em;
@@ -107,6 +112,8 @@ a{color:inherit;text-decoration:none}
   .top .note{display:none}
   .intro{margin-bottom:32px;font-size:12px}
   .hall{grid-template-columns:1fr;gap:14px}
+  .section-head{margin:44px 0 18px}
+  .mini .work{min-height:0;padding:20px}
   .work{min-height:0;padding:22px 20px}
   .work-head h2{font-size:19px}
   .work .tags{margin-top:16px}
@@ -122,7 +129,7 @@ a{color:inherit;text-decoration:none}
     <h1>工具工厂</h1><span class="seal">工</span>
     <span class="note">本地处理 · 文件不上传</span>
   </div>
-  <p class="intro">四座工坊，各自开工；文件只在本机流转。</p>
+  <p class="intro">八间屋子，各自开工；文件只在本机流转。</p>
 
   <div class="hall">
     <a class="work" href="图片工厂.html">
@@ -154,8 +161,40 @@ a{color:inherit;text-decoration:none}
     </a>
   </div>
 
+  <div class="section-head"><span class="label">另　室</span><span class="rule"></span></div>
+
+  <div class="hall mini">
+    <a class="work" href="M写作台.html">
+      <div class="work-head"><span class="num">壹</span><h2>写作台</h2><span class="stamp">笔</span></div>
+      <div class="desc">本地 Markdown 写作，实时预览、大纲导航、多文档自动保存，可导出 HTML 或打印成卷。</div>
+      <div class="tags"><span>实时预览</span><span>大纲</span><span>导出 HTML</span></div>
+      <span class="enter">入室 →</span>
+    </a>
+
+    <a class="work" href="密码锻造.html">
+      <div class="work-head"><span class="num">贰</span><h2>密码锻造局</h2><span class="stamp">锻</span></div>
+      <div class="desc">用浏览器密码学随机数铸密码，支持随机串与中文短语，并本地鉴查熵值与风险。</div>
+      <div class="tags"><span>CSPRNG</span><span>密码短语</span><span>强度鉴查</span></div>
+      <span class="enter">入室 →</span>
+    </a>
+
+    <a class="work" href="墨码解析.html">
+      <div class="work-head"><span class="num">叁</span><h2>墨码解析</h2><span class="stamp">墨</span></div>
+      <div class="desc">把一段字落成水墨二维码，钤一方可定制的朱印；墨迹晕染而不失可扫。</div>
+      <div class="tags"><span>水墨二维码</span><span>钤印</span><span>离线生成</span></div>
+      <span class="enter">入室 →</span>
+    </a>
+
+    <a class="work" href="闻声系统.html">
+      <div class="work-head"><span class="num">肆</span><h2>闻声系统</h2><span class="stamp">听</span></div>
+      <div class="desc">以墨晕记录周遭声级，实时麦克风与演示双模式，把环境写成一幅会呼吸的字。</div>
+      <div class="tags"><span>实时声级</span><span>声景</span><span>演示模式</span></div>
+      <span class="enter">入室 →</span>
+    </a>
+  </div>
+
   <div class="foot">
-    <span>四坊皆在浏览器内运转，无需安装，不联网</span>
+    <span>八间屋子皆在浏览器内运转，无需安装，不联网</span>
     <span>手机可开工 · 三维工坊建议移步电脑端</span>
   </div>
 </div>
