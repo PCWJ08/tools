@@ -46,7 +46,7 @@ a{color:inherit;text-decoration:none}
 .top .note{margin-left:auto;font-size:11px;color:var(--ink-3);letter-spacing:.16em;padding-top:10px}
 .intro{font-family:var(--serif);font-size:13px;letter-spacing:.18em;color:var(--ink-2);margin-bottom:52px}
 
-/* 四厂名录 */
+/* 六座工坊 */
 .hall{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .work{
   position:relative;display:flex;flex-direction:column;
@@ -73,8 +73,6 @@ a{color:inherit;text-decoration:none}
   position:absolute;right:24px;bottom:22px;font-family:var(--serif);font-size:12px;
   letter-spacing:.2em;color:var(--ink-3);transition:color .22s;
 }
-.work.wide{grid-column:1/-1;min-height:152px}
-.work.wide .desc{max-width:640px}
 .work:hover .enter{color:var(--seal)}
 
 .section-head{display:flex;align-items:center;gap:16px;margin:64px 0 22px}
@@ -131,7 +129,7 @@ a{color:inherit;text-decoration:none}
     <h1>工具工厂</h1><span class="seal">工</span>
     <span class="note">本地处理 · 文件不上传</span>
   </div>
-  <p class="intro">九间屋子，各自开工；文件只在本机流转。</p>
+  <p class="intro">十间屋子，各自开工；文件只在本机流转。</p>
 
   <div class="hall">
     <a class="work" href="image.html">
@@ -162,10 +160,17 @@ a{color:inherit;text-decoration:none}
       <span class="enter">入坊 →</span>
     </a>
 
-    <a class="work wide" href="diff.html">
+    <a class="work" href="diff.html">
       <div class="work-head"><span class="num">伍</span><h2>对比工厂</h2><span class="stamp">较</span></div>
       <div class="desc">左右两半直接编辑，逐字标出红删绿增；长行自动换行，相同段落默认收起、点细条展开，可载入文件比对。</div>
       <div class="tags"><span>逐字对比</span><span>自动换行</span><span>折叠相同</span><span>载入文件</span></div>
+      <span class="enter">入坊 →</span>
+    </a>
+
+    <a class="work" href="mute.html">
+      <div class="work-head"><span class="num">陆</span><h2>静音工厂</h2><span class="stamp">静</span></div>
+      <div class="desc">剥去视频中的音轨，画面流原样保留、不重新编码，画质零损失；支持批量与打包下载。</div>
+      <div class="tags"><span>去音轨</span><span>零重编码</span><span>批量打包</span></div>
       <span class="enter">入坊 →</span>
     </a>
   </div>
@@ -203,7 +208,7 @@ a{color:inherit;text-decoration:none}
   </div>
 
   <div class="foot">
-    <span>九间屋子皆在浏览器内运转，无需安装，不联网</span>
+    <span>十间屋子皆在浏览器内运转，无需安装，不联网</span>
     <span>手机可开工 · 三维工坊建议移步电脑端</span>
   </div>
 </div>

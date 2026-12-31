@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>静音工厂</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23a8382b'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='19' fill='%23f5f2eb' font-family='serif'%3E%E9%9D%99%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f5f2eb; --surface:#fff;
+  --ink:#26221e; --ink-2:#6a6356; --ink-3:#a49b8b;
+  --line:#e1dbce; --line-2:#cfc7b7;
+  --seal:#a8382b; --ok:#47795c; --bad:#a3483f;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --mono:"SFMono-Regular",Consolas,"Cascadia Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+body::before{
+  content:"";position:fixed;inset:12px;border:1px solid rgba(38,34,30,.07);
+  pointer-events:none;z-index:0;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.045;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+::selection{background:rgba(168,56,43,.14)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#d8d3ca;border:2px solid transparent;background-clip:padding-box;border-radius:5px}
+:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+
+.page{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:56px 40px 104px}
+.top{display:flex;align-items:flex-start;gap:16px;margin-bottom:44px}
+.top h1{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:.22em;line-height:1.2}
+.seal{
+  width:26px;height:26px;flex:none;margin-top:4px;
+  background:var(--seal);color:var(--paper);
+  font-family:var(--serif);font-size:14px;line-height:26px;text-align:center;
+  transform:rotate(-3deg);box-shadow:inset 0 0 0 1.5px rgba(245,242,235,.7);
+}
+.top .note{margin-left:auto;font-size:11px;color:var(--ink-3);letter-spacing:.16em;padding-top:10px}
+.top .back{
+  margin-left:22px;font-size:11px;letter-spacing:.16em;color:var(--ink-3);
+  text-decoration:none;border-bottom:1px solid var(--line-2);padding-bottom:2px;white-space:nowrap;
+  transition:color .2s,border-color .2s,border-radius .2s,padding .2s;
+}
+.top .back:hover{color:var(--seal);border-color:var(--seal);border-radius:999px;padding:2px 11px}
+
+#drop{position:relative;border:1px solid #c8bfae;padding:8px;cursor:pointer;transition:border-color .2s}
+#drop .inner{
+  border:1px dashed #bdb3a0;padding:66px 24px;text-align:center;
+  transition:border-color .2s,background .2s;
+}
+#drop:hover .inner,#drop.over .inner{border-color:var(--ink);background:rgba(38,34,30,.02)}
+.mark{
+  width:34px;height:34px;margin:0 auto 20px;border:1px solid var(--seal);
+  color:var(--seal);font-family:var(--serif);font-size:18px;line-height:32px;text-align:center;
+  transform:rotate(-3deg);
+}
+#drop .main{font-family:var(--serif);font-size:16px;letter-spacing:.18em}
+#drop .sub{margin-top:9px;font-size:11px;color:var(--ink-3);letter-spacing:.06em}
+#rule{margin-top:18px;font-size:11.5px;color:var(--ink-2);letter-spacing:.04em;line-height:1.8}
+
+.results{margin-top:52px}
+.results-head{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.results-head .label{font-family:var(--serif);font-size:13px;letter-spacing:.3em;color:var(--ink);white-space:nowrap}
+.results-head .rule{flex:1;height:1px;background:var(--line)}
+#downloadAll{
+  border:1px solid var(--ink);background:var(--ink);color:var(--paper);
+  font-size:11.5px;letter-spacing:.14em;padding:6px 14px;
+}
+#downloadAll:hover{background:var(--seal);border-color:var(--seal)}
+#downloadAll:disabled{opacity:.35;cursor:not-allowed}
+.entries{margin-top:16px}
+.entry{border-bottom:1px solid var(--line);padding:14px 2px;display:flex;align-items:center;gap:14px}
+.entry:first-child{border-top:1px solid var(--line)}
+.entry .info{flex:1;min-width:0}
+.entry .fname{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry .meta{font-size:11px;color:var(--ink-3);font-family:var(--mono);margin-top:3px}
+.entry .status{font-size:11px;letter-spacing:.1em;color:var(--ink-3);white-space:nowrap}
+.entry .status.ok{color:var(--ok)}
+.entry .status.bad{color:var(--bad)}
+.entry button{
+  border:1px solid var(--line-2);background:transparent;color:var(--ink-2);
+  padding:5px 14px;font-size:11.5px;letter-spacing:.12em;flex:none;
+}
+.entry button:hover{border-color:var(--seal);color:var(--seal)}
+.entry button:disabled{opacity:.4;cursor:not-allowed}
+
+#toast{
+  position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:100;
+  padding:8px 16px;background:var(--surface);border:1px solid var(--line-2);
+  border-left:3px solid var(--seal);font-size:12px;opacity:0;pointer-events:none;
+  transition:opacity .2s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;
+}
+#toast.show{opacity:1}
+
+/* 个人署签 · 悬浮底部居中 */
+.signature{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+  z-index:9999;display:inline-flex;align-items:center;
+  padding:5px 16px;border:1px solid transparent;border-radius:2px;
+  background:rgba(245,242,235,.88);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  color:var(--ink-3,#a49b8b);font-family:var(--serif,"Noto Serif SC","Songti SC",serif);
+  font-size:11px;letter-spacing:.18em;text-decoration:none;white-space:nowrap;
+  transition:border-radius .24s ease,border-color .24s ease,color .24s ease,background .24s ease;
+}
+.signature:hover{
+  border-radius:999px;border-color:var(--seal,#a8382b);
+  color:var(--seal,#a8382b);background:rgba(245,242,235,.98);
+}
+.signature:focus-visible{outline:2px solid var(--seal,#a8382b);outline-offset:2px}
+@media print{.signature{display:none !important}}
+
+@media (max-width:720px){
+  html,body{height:auto !important;min-height:100%;overflow-x:hidden !important}
+  button{touch-action:manipulation;min-height:36px}
+  .page{padding:28px 18px 88px !important;max-width:100% !important}
+  .top{margin-bottom:28px !important;gap:12px !important;align-items:center !important}
+  .top h1{font-size:23px !important;letter-spacing:.16em}
+  .top .seal{width:22px;height:22px;line-height:22px;font-size:12px;margin-top:0}
+  .top .note{display:none !important}
+  .top .back{margin-left:auto;min-height:32px;display:inline-flex;align-items:center;padding:4px 7px}
+  #drop .inner{padding:44px 14px !important}
+  .entry{flex-wrap:wrap;gap:8px}
+  .entry .info{flex:1 1 100%}
+  .entry button{flex:1}
+  .signature{bottom:8px !important;padding:4px 13px;font-size:10.5px}
+  #toast{bottom:48px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <h1>静音工厂</h1><div class="seal">静</div>
+    <span class="note">本地处理 · 文件不上传</span>
+    <a class="back" href="index.html">工厂目录</a>
+  </div>
+
+  <div id="drop" role="button" tabindex="0">
+    <div class="inner">
+      <div class="mark">入</div>
+      <div class="main">将视频拖至此处，或点击选取</div>
+      <div class="sub">支持 MP4 / MOV / M4V，可一次选择多个</div>
+    </div>
+  </div>
+  <div id="rule">直接移除容器中的音轨数据，画面流原样保留，不重新编码，画质零损失。输出文件名加「_静音」后缀，不覆盖原文件。</div>
+  <input type="file" id="picker" accept=".mp4,.mov,.m4v,video/mp4,video/quicktime" multiple hidden>
+
+  <div class="results" id="results" hidden>
+    <div class="results-head">
+      <span class="label">成　品</span><span class="rule"></span>
+      <button id="downloadAll" type="button" disabled>打包下载</button>
+    </div>
+    <div class="entries" id="entries"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<a class="signature" href="https://weidenglu.com" target="_blank" rel="noopener noreferrer">未登录 · 亲署</a>
+
+<script>
+'use strict';
+/* ================= 静音工厂 · ISO BMFF 音轨无损剥离 ================= */
+const $ = s => document.querySelector(s);
+let outputs = [];
+
+function fmtSize(n) {
+  return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB';
+}
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* 将 ASCII 四字符转为字符串 */
+function tag(view, pos) {
+  return String.fromCharCode(view.getUint8(pos), view.getUint8(pos + 1), view.getUint8(pos + 2), view.getUint8(pos + 3));
+}
+
+/* 遍历一段区间内的直接子 box；size=1 用 64 位扩展长度，size=0 延伸到区间末尾 */
+function listBoxes(view, start, end) {
+  const out = [];
+  let p = start;
+  while (p + 8 <= end) {
+    let size = view.getUint32(p), hs = 8;
+    if (size === 1) {
+      if (p + 16 > end) throw new Error('容器长度字段不完整');
+      const hi = view.getUint32(p + 8), lo = view.getUint32(p + 12);
+      size = hi * 4294967296 + lo;
+      hs = 16;
+    } else if (size === 0) {
+      size = end - p;
+    }
+    if (size < hs || p + size > end) throw new Error('容器结构越界');
+    out.push({ type: tag(view, p + 4), start: p, size, payload: p + hs, end: p + size });
+    p += size;
+  }
+  return out;
+}
+function firstBox(view, start, end, type) {
+  return listBoxes(view, start, end).find(b => b.type === type) || null;
+}
+function child(view, box, ...path) {
+  let cur = box;
+  for (const t of path) {
+    cur = firstBox(view, cur.payload, cur.end, t);
+    if (!cur) return null;
+  }
+  return cur;
+}
+
+/* 按 stsc 展开每个 chunk 包含的 sample 数，并从 stsz 累加得到 chunk 字节长度 */
+function computeChunkSizes(view, stbl) {
+  const stsz = firstBox(view, stbl.payload, stbl.end, 'stsz');
+  const stsc = firstBox(view, stbl.payload, stbl.end, 'stsc');
+  const stco = firstBox(view, stbl.payload, stbl.end, 'stco');
+  const co64 = firstBox(view, stbl.payload, stbl.end, 'co64');
+  if (!stsz || !stsc || (!stco && !co64)) return null;
+
+  const fixedSize = view.getUint32(stsz.payload + 4);
+  const sampleCount = view.getUint32(stsz.payload + 8);
+  const sizes = [];
+  if (fixedSize === 0) {
+    for (let i = 0; i < sampleCount; i++) sizes.push(view.getUint32(stsz.payload + 12 + i * 4));
+  }
+  const stscCount = view.getUint32(stsc.payload + 4);
+  const entries = [];
+  for (let i = 0; i < stscCount; i++) {
+    const p = stsc.payload + 8 + i * 12;
+    entries.push({ first: view.getUint32(p), per: view.getUint32(p + 4) });
+  }
+  const offsetBox = stco || co64, wide = !stco;
+  const chunkCount = view.getUint32(offsetBox.payload + 4);
+  const offsets = [];
+  for (let i = 0; i < chunkCount; i++) {
+    const p = offsetBox.payload + 8 + i * (wide ? 8 : 4);
+    offsets.push(wide ? view.getUint32(p) * 4294967296 + view.getUint32(p + 4) : view.getUint32(p));
+  }
+  const chunkSizes = new Array(chunkCount).fill(0);
+  let sampleIdx = 0, e = 0;
+  for (let c = 1; c <= chunkCount; c++) {
+    while (e + 1 < entries.length && entries[e + 1].first <= c) e++;
+    const per = entries[e] ? entries[e].per : 0;
+    let sum = 0;
+    for (let k = 0; k < per; k++) sum += fixedSize || sizes[sampleIdx++];
+    chunkSizes[c - 1] = sum;
+  }
+  return { offsetBox, wide, offsets, chunkSizes };
+}
+
+/* 原地改写 stco / co64 中的偏移表，保持 box 长度不变 */
+function patchOffsets(bytes, view, info, map) {
+  const base = info.offsetBox.payload + 8, step = info.wide ? 8 : 4;
+  for (let i = 0; i < info.offsets.length; i++) {
+    const next = map.get(info.offsets[i]);
+    if (next == null) throw new Error('数据块偏移无法映射');
+    if (!info.wide && next > 0xFFFFFFFF) throw new Error('文件偏移超出 32 位上限');
+    if (info.wide) {
+      view.setUint32(base + i * 8, Math.floor(next / 4294967296));
+      view.setUint32(base + i * 8 + 4, next >>> 0);
+    } else {
+      view.setUint32(base + i * 4, next);
+    }
+  }
+}
+
+/* 剥离音轨：重建 moov 与 mdat，视频数据字节原样拷贝，不做任何重编码 */
+function stripAudio(buffer) {
+  const bytes = new Uint8Array(buffer), view = new DataView(buffer);
+  const top = listBoxes(view, 0, bytes.length);
+  const ftyp = top.find(b => b.type === 'ftyp');
+  const moov = top.find(b => b.type === 'moov');
+  if (!ftyp || !moov) throw new Error('这不是标准的 MP4 / MOV 容器');
+  if (top.some(b => b.type === 'moof') || child(view, moov, 'mvex')) {
+    throw new Error('暂不支持分片 MP4（fragmented），请先转成普通 MP4');
+  }
+
+  const moovKids = listBoxes(view, moov.payload, moov.end);
+  const traks = moovKids.filter(b => b.type === 'trak');
+  if (!traks.length) throw new Error('容器中未找到媒体轨');
+
+  const keep = [], audioIds = new Set();
+  for (const trak of traks) {
+    const hdlr = child(view, trak, 'mdia', 'hdlr');
+    const tkhd = firstBox(view, trak.payload, trak.end, 'tkhd');
+    if (!hdlr || !tkhd) continue;
+    const kind = tag(view, hdlr.payload + 8);
+    const ver = view.getUint8(tkhd.payload);
+    const trackId = view.getUint32(tkhd.payload + (ver === 1 ? 24 : 12));
+    if (kind === 'soun') { audioIds.add(trackId); continue; }
+    if (kind !== 'vide') continue;
+    const stbl = child(view, trak, 'mdia', 'minf', 'stbl');
+    const info = stbl && computeChunkSizes(view, stbl);
+    if (info) keep.push({ trak, info });
+  }
+  if (!keep.length) throw new Error('未找到可保留的视频轨');
+  if (!audioIds.size) return { bytes, alreadySilent: true };
+
+  /* 收集所有保留轨的数据块，按原文件偏移升序重排 */
+  const chunks = [];
+  for (const k of keep) {
+    for (let i = 0; i < k.info.offsets.length; i++) {
+      chunks.push({ old: k.info.offsets[i], size: k.info.chunkSizes[i] });
+    }
+  }
+  chunks.sort((a, b) => a.old - b.old);
+  for (let i = 1; i < chunks.length; i++) {
+    if (chunks[i].old < chunks[i - 1].old + chunks[i - 1].size) {
+      throw new Error('数据块存在交叠，无法安全剥离');
+    }
+  }
+  const payloadSize = chunks.reduce((n, c) => n + c.size, 0);
+  const mdatHeader = payloadSize + 8 <= 0xFFFFFFFF ? 8 : 16;
+
+  /* 构造去音轨的 moov 副本，并算出输出文件中新 mdat 的起始偏移 */
+  const moovBytes = new Uint8Array(moov.size);
+  moovBytes.set(bytes.subarray(moov.start, moov.end));
+  const moovView = new DataView(moovBytes.buffer);
+  const keptKids = listBoxes(moovView, moov.payload - moov.start, moovBytes.length)
+    .filter(b => b.type !== 'trak' || keep.some(k => k.trak.start - moov.start === b.start));
+  /* 相对坐标重新构造 moov，去掉音频 trak 后保持其余子 box 原序 */
+  let moovBodySize = 0;
+  for (const b of keptKids) moovBodySize += b.size;
+  const newMoovSize = 8 + moovBodySize;
+  const newMoov = new Uint8Array(newMoovSize);
+  const nv = new DataView(newMoov.buffer);
+  nv.setUint32(0, newMoovSize);
+  nv.setUint32(4, 0x6d6f6f76); // 'moov'
+  let wp = 8;
+  const relOffsets = [];
+  for (const b of keptKids) {
+    newMoov.set(moovBytes.subarray(b.start, b.end), wp);
+    relOffsets.push({ oldRel: b.start, newRel: wp, size: b.size });
+    wp += b.size;
+  }
+  const mdatStart = ftyp.size + newMoovSize;
+
+  /* 在原 moov 坐标中改写偏移，再按映射搬到新 moov */
+  const offsetMap = new Map();
+  let cursor = mdatStart + mdatHeader;
+  for (const c of chunks) {
+    offsetMap.set(c.old, cursor);
+    cursor += c.size;
+  }
+  for (const k of keep) patchOffsets(bytes, view, k.info, offsetMap);
+  for (const m of relOffsets) {
+    const oldStart = moov.start + m.oldRel;
+    newMoov.set(bytes.subarray(oldStart, oldStart + m.size), m.newRel);
+  }
+
+  /* 输出：ftyp + 新 moov + 新 mdat（仅保留轨的媒体数据） */
+  const out = new Uint8Array(ftyp.size + newMoovSize + mdatHeader + payloadSize);
+  let op = 0;
+  out.set(bytes.subarray(ftyp.start, ftyp.end), op); op += ftyp.size;
+  out.set(newMoov, op); op += newMoovSize;
+  const ov = new DataView(out.buffer, op);
+  const totalMdat = mdatHeader + payloadSize;
+  if (mdatHeader === 8) {
+    ov.setUint32(0, totalMdat);
+    ov.setUint32(4, 0x6d646174); // 'mdat'
+  } else {
+    ov.setUint32(0, 1);
+    ov.setUint32(4, 0x6d646174);
+    ov.setUint32(8, Math.floor(totalMdat / 4294967296));
+    ov.setUint32(12, totalMdat >>> 0);
+  }
+  op += mdatHeader;
+  for (const c of chunks) {
+    out.set(bytes.subarray(c.old, c.old + c.size), op);
+    op += c.size;
+  }
+  return { bytes: out, alreadySilent: false };
+}
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/* ZIP（store，无压缩）打包 */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function buildZip(files) {
+  const enc = new TextEncoder(), chunks = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = f.bytes, crc = crc32(data);
+    const local = new ArrayBuffer(30), lv = new DataView(local);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+    lv.setUint16(26, name.length, true);
+    chunks.push(new Uint8Array(local), name, data);
+    const cd = new ArrayBuffer(46), cv = new DataView(cd);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true);
+    central.push(new Uint8Array(cd), name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const end = new ArrayBuffer(22), ev = new DataView(end);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end)], { type: 'application/zip' });
+}
+
+let token = 0;
+async function handleFiles(files) {
+  const seq = ++token;
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  const box = $('#entries');
+  box.innerHTML = '';
+  outputs = [];
+  $('#results').hidden = false;
+  $('#downloadAll').disabled = true;
+
+  for (const file of list) {
+    if (seq !== token) return;
+    const row = document.createElement('div');
+    row.className = 'entry';
+    row.innerHTML = '<div class="info"><div class="fname"></div><div class="meta"></div></div>'
+      + '<span class="status">剥离中…</span><button type="button" disabled>下　载</button>';
+    row.querySelector('.fname').textContent = file.name;
+    const meta = row.querySelector('.meta'), status = row.querySelector('.status');
+    const btn = row.querySelector('button');
+    box.appendChild(row);
+
+    try {
+      if (!/\.(mp4|mov|m4v)$/i.test(file.name)) {
+        throw new Error('仅支持 MP4 / MOV / M4V，WebM 请先用电脑端转换');
+      }
+      const res = stripAudio(await file.arrayBuffer());
+      if (seq !== token) return;
+      const name = file.name.replace(/\.[^.]+$/, '') + '_静音' + file.name.slice(file.name.lastIndexOf('.'));
+      meta.textContent = fmtSize(file.size) + ' → ' + fmtSize(res.bytes.length)
+        + (res.alreadySilent ? ' · 本无音轨' : ' · 减小 ' + fmtSize(file.size - res.bytes.length));
+      if (res.alreadySilent) {
+        status.textContent = '无需处理'; status.className = 'status';
+        btn.disabled = true;
+        continue;
+      }
+      status.textContent = '已就绪'; status.className = 'status ok';
+      btn.disabled = false;
+      btn.addEventListener('click', () => download(new Blob([res.bytes], { type: file.type || 'video/mp4' }), name));
+      outputs.push({ name, bytes: res.bytes });
+      $('#downloadAll').disabled = false;
+    } catch (e) {
+      if (seq !== token) return;
+      status.textContent = '失败'; status.className = 'status bad';
+      meta.textContent = e.message || '无法解析此文件';
+    }
+  }
+}
+
+const drop = $('#drop');
+drop.addEventListener('click', () => $('#picker').click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#picker').click(); } });
+$('#picker').addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+['dragover', 'drop'].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
+drop.addEventListener('drop', e => {
+  const files = e.dataTransfer && e.dataTransfer.files;
+  handleFiles(files);
+});
+$('#downloadAll').addEventListener('click', () => {
+  if (!outputs.length) return;
+  download(buildZip(outputs), '静音视频.zip');
+  toast('已打包 ' + outputs.length + ' 个视频');
+});
+</script>
+</body>
+</html>
