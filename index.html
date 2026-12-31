@@ -73,6 +73,8 @@ a{color:inherit;text-decoration:none}
   position:absolute;right:24px;bottom:22px;font-family:var(--serif);font-size:12px;
   letter-spacing:.2em;color:var(--ink-3);transition:color .22s;
 }
+.work.wide{grid-column:1/-1;min-height:152px}
+.work.wide .desc{max-width:640px}
 .work:hover .enter{color:var(--seal)}
 
 .section-head{display:flex;align-items:center;gap:16px;margin:64px 0 22px}
@@ -129,34 +131,41 @@ a{color:inherit;text-decoration:none}
     <h1>工具工厂</h1><span class="seal">工</span>
     <span class="note">本地处理 · 文件不上传</span>
   </div>
-  <p class="intro">八间屋子，各自开工；文件只在本机流转。</p>
+  <p class="intro">九间屋子，各自开工；文件只在本机流转。</p>
 
   <div class="hall">
-    <a class="work" href="图片工厂.html">
+    <a class="work" href="image.html">
       <div class="work-head"><span class="num">壹</span><h2>图片工厂</h2><span class="stamp">印</span></div>
       <div class="desc">格式互转，裁成圆形或圆角。圆角弧度随手调，改动即刻见样，透明通道原样留存。</div>
       <div class="tags"><span>格式互转</span><span>圆形裁切</span><span>圆角裁切</span></div>
       <span class="enter">入坊 →</span>
     </a>
 
-    <a class="work" href="PDF工厂.html">
+    <a class="work" href="pdf.html">
       <div class="work-head"><span class="num">贰</span><h2>PDF 工厂</h2><span class="stamp">卷</span></div>
       <div class="desc">图片装订成卷，亦可逐页拆回图片。200 DPI 出图，文字与线条清晰锐利。</div>
       <div class="tags"><span>图片成卷</span><span>拆卷为图</span><span>合并导出</span></div>
       <span class="enter">入坊 →</span>
     </a>
 
-    <a class="work" href="压缩工厂.html">
+    <a class="work" href="compress.html">
       <div class="work-head"><span class="num">叁</span><h2>压缩工厂</h2><span class="stamp">压</span></div>
       <div class="desc">图片、视频、音频与文件各按门类压缩，不劣化保障在前，省下多少一目了然。</div>
       <div class="tags"><span>图片</span><span>视频</span><span>音频</span><span>ZIP 打包</span></div>
       <span class="enter">入坊 →</span>
     </a>
 
-    <a class="work" href="模型工厂.html">
+    <a class="work" href="model.html">
       <div class="work-head"><span class="num">肆</span><h2>模型工厂</h2><span class="stamp">模</span></div>
       <div class="desc">FBX 与 GLB 双向互转，自动识别方向；贴图随行，附三维缩略图与动画实时预览。</div>
       <div class="tags"><span>FBX → GLB</span><span>GLB → FBX</span><span>3D 预览</span></div>
+      <span class="enter">入坊 →</span>
+    </a>
+
+    <a class="work wide" href="diff.html">
+      <div class="work-head"><span class="num">伍</span><h2>对比工厂</h2><span class="stamp">较</span></div>
+      <div class="desc">左右两半直接编辑，逐字标出红删绿增；长行自动换行，相同段落默认收起、点细条展开，可载入文件比对。</div>
+      <div class="tags"><span>逐字对比</span><span>自动换行</span><span>折叠相同</span><span>载入文件</span></div>
       <span class="enter">入坊 →</span>
     </a>
   </div>
@@ -164,28 +173,28 @@ a{color:inherit;text-decoration:none}
   <div class="section-head"><span class="label">另　室</span><span class="rule"></span></div>
 
   <div class="hall mini">
-    <a class="work" href="M写作台.html">
+    <a class="work" href="write.html">
       <div class="work-head"><span class="num">壹</span><h2>写作台</h2><span class="stamp">笔</span></div>
       <div class="desc">本地 Markdown 写作，实时预览、大纲导航、多文档自动保存，可导出 HTML 或打印成卷。</div>
       <div class="tags"><span>实时预览</span><span>大纲</span><span>导出 HTML</span></div>
       <span class="enter">入室 →</span>
     </a>
 
-    <a class="work" href="密码锻造.html">
+    <a class="work" href="password.html">
       <div class="work-head"><span class="num">贰</span><h2>密码锻造局</h2><span class="stamp">锻</span></div>
       <div class="desc">用浏览器密码学随机数铸密码，支持随机串与中文短语，并本地鉴查熵值与风险。</div>
       <div class="tags"><span>CSPRNG</span><span>密码短语</span><span>强度鉴查</span></div>
       <span class="enter">入室 →</span>
     </a>
 
-    <a class="work" href="墨码解析.html">
+    <a class="work" href="qr.html">
       <div class="work-head"><span class="num">叁</span><h2>墨码解析</h2><span class="stamp">墨</span></div>
       <div class="desc">把一段字落成水墨二维码，钤一方可定制的朱印；墨迹晕染而不失可扫。</div>
       <div class="tags"><span>水墨二维码</span><span>钤印</span><span>离线生成</span></div>
       <span class="enter">入室 →</span>
     </a>
 
-    <a class="work" href="闻声系统.html">
+    <a class="work" href="sound.html">
       <div class="work-head"><span class="num">肆</span><h2>闻声系统</h2><span class="stamp">听</span></div>
       <div class="desc">以墨晕记录周遭声级，实时麦克风与演示双模式，把环境写成一幅会呼吸的字。</div>
       <div class="tags"><span>实时声级</span><span>声景</span><span>演示模式</span></div>
@@ -194,7 +203,7 @@ a{color:inherit;text-decoration:none}
   </div>
 
   <div class="foot">
-    <span>八间屋子皆在浏览器内运转，无需安装，不联网</span>
+    <span>九间屋子皆在浏览器内运转，无需安装，不联网</span>
     <span>手机可开工 · 三维工坊建议移步电脑端</span>
   </div>
 </div>
