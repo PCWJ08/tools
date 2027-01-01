@@ -191,30 +191,33 @@ h1.brand{
   body{-webkit-tap-highlight-color:transparent}
   input:not([type=range]):not([type=checkbox]),select,textarea{font-size:16px !important}
   button{touch-action:manipulation;min-height:36px}
-  .page{padding:28px 18px 88px !important;max-width:100% !important}
-  .top{margin-bottom:28px !important;gap:12px !important;align-items:center !important}
-  .top h1{font-size:23px !important;letter-spacing:.16em}
-  .top .seal{width:22px;height:22px;line-height:22px;font-size:12px;margin-top:0}
-  .top .note,.top .meta{display:none !important}
-  .modes{gap:20px !important;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;margin-bottom:22px !important}
-  .mode{font-size:12.5px !important;padding-bottom:10px !important;flex:none}
-  #dropzone .inner,#drop .inner{padding:40px 14px !important}
-  .mark{width:30px;height:30px;line-height:28px;font-size:16px;margin-bottom:14px}
-  .samples{gap:12px !important}
-  .sample{flex:1 1 138px;width:auto;min-width:132px;max-width:100%}
-  .signature{bottom:8px !important;padding:4px 13px;font-size:10.5px}
-  #toasts{bottom:52px !important;max-width:92vw}
-  .toast{max-width:92vw}
-}
-
-@media (max-width:720px){
-  .sheet{padding:20px 16px 84px;gap:16px}
-  .stage-col{height:auto;min-height:46vh}
-  .panel{padding:16px}
-  .item-label{font-size:11px}
-  .seal-styles .chip{min-height:36px;padding:6px 12px}
-  .btn-save{min-height:40px}
-  .colophon{margin-bottom:34px}
+  /* 竖屏由内容撑开，避免矮屏把两行 grid 压扁造成文字与画框重叠 */
+  .sheet{
+    height:auto !important;min-height:0;
+    grid-template-columns:minmax(0,1fr);gap:10px;
+    padding:38px 16px 10px;
+  }
+  .col{min-height:auto}
+  .panel{padding:10px;gap:8px}
+  .item-label{font-size:11px;margin-bottom:3px}
+  .seal-row input{font-size:18px}
+  #sealPreview{width:36px;height:36px}
+  .seal-styles .chip{min-height:34px;padding:5px 12px}
+  .btn-save{min-height:36px;padding:8px 0}
+  .hint{font-size:10.5px;line-height:1.55}
+  .stage-col{height:auto;grid-column:1}
+  .stage{width:100%;height:auto;aspect-ratio:1/1;max-width:min(100%,320px)}
+  .stage-inner{height:100%;padding:8px}
+  /* 落款与署签随文流排，避免固定悬浮压住二维码 */
+  .colophon{
+    position:static;right:auto;bottom:auto;margin:6px 0 4px;
+    text-align:center;font-size:10px;pointer-events:auto;
+  }
+  .signature{
+    position:static;left:auto;bottom:auto;transform:none;
+    display:flex;width:max-content;margin:0 auto 8px;
+    padding:4px 14px;font-size:10.5px;
+  }
 }
 
 /* 工厂目录返回 */
@@ -238,7 +241,7 @@ h1.brand{
 .home-tl{top:16px;left:16px}
 @media (max-width:720px){
   .inline-home{font-size:10px}
-  .home-link{top:10px;padding:6px 12px;font-size:10.5px;min-height:32px;display:inline-flex;align-items:center}
+  .home-link{top:8px;padding:4px 10px;font-size:10.5px;min-height:28px;display:inline-flex;align-items:center}
   .home-tr{right:12px}
   .home-tl{left:12px}
 }
@@ -263,7 +266,7 @@ h1.brand{
   <div class="col divider panel">
     <div class="item field">
       <div class="item-label">所录</div>
-      <input id="txt" type="text" value="https://example.com" placeholder="链接或只言片语" autocomplete="off" spellcheck="false">
+      <input id="txt" type="text" value="https://weidenglu.com" placeholder="链接或只言片语" autocomplete="off" spellcheck="false">
     </div>
     <div class="item">
       <div class="item-label">钤印</div>
@@ -2879,7 +2882,7 @@ var qrcode = function() {
     fb.classList.remove('show');
     canvas.style.display = 'block';
 
-    var text = input.value.trim() || 'https://example.com';
+    var text = input.value.trim() || 'https://weidenglu.com';
     var qr;
     try{
       qr = window.qrcode(0, 'M');
@@ -2966,8 +2969,9 @@ var qrcode = function() {
 
   saveBtn.addEventListener('click', function(){
     if (canvas.style.display === 'none') return;
-    var name = '墨码-' + (input.value.trim() || 'qrcode').slice(0, 24)
-                 .replace(/[\\\/:*?"<>|]/g, '') + '.png';
+    var raw = input.value.trim();
+    var label = raw ? raw.replace(/^https?:\/\//i, '').split(/[/?#]/)[0] : 'weidenglu.com';
+    var name = '墨码-' + label.slice(0, 24).replace(/[\\\/:*?"<>|]/g, '') + '.png';
     var a = document.createElement('a');
     a.download = name;
     a.href = canvas.toDataURL('image/png');
